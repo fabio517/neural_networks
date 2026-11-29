@@ -23,7 +23,7 @@ a partir de observações ruidosas de S(x,t), com uma PINN em PyTorch.
 ## Reprodução
 
     cd projeto2
-    python experimentos.py --rapido          # modo do relatório: 6000 épocas, 2 sementes (3 no ruído); ~25 min em CPU de 4 núcleos
+    python experimentos.py --rapido          # modo do relatório: 6000 épocas, 2 sementes (3 no ruído); ~18 min em CPU de 4 núcleos
     python experimentos.py                   # completo: 12000 épocas, 5 sementes (máquina potente / GPU)
     python experimentos.py --estudo ruido eps --sementes 5 --epocas 10000
     python experimentos.py --estudo figuras  # só refaz as figuras a partir dos CSVs
@@ -63,3 +63,13 @@ Teste rápido do módulo: `python buckley.py`.
 `resultados/p2_<estudo>.csv` (uma linha por treino: M estimado, erro relativo, tempo, perdas finais,
 RMSE do campo), `p2_resumo.csv` (média ± desvio por configuração), `p2_historico.csv` (M e perdas
 por época, estudo de ruído), `p2_campo_base.npz` (campo previsto do caso base).
+
+## Principais resultados (modo `--rapido`, erro relativo em M, média de 2–3 sementes)
+
+* Ruído (dados numéricos): σ=0 → 2,9 %; 0,01 → 4,2 %; 0,05 → 26 %; 0,10 → 63 % (falha).
+  Com dados analíticos: 5,2 / 4,7 / 25 / 30 %. Mínimos quadrados + solver: < 1 % (com dados numéricos), ~4 % com analíticos (erro de modelo), em 0,1 s.
+* ε = 0 sem ponderação: 27 % (falha clássica, choque); com λ = 10: 3,5 %. ε grande (0,01) enviesa M (+22 %).
+* Arquitetura, ativação (tanh/sin/SiLU/ReLU), nº de colocação e w_r ∈ [0,01; 10]: todos 1,5–4 %.
+  A ReLU **não** falhou aqui porque, com ε pequeno e o resíduo ponderado, o termo S_xx pesa pouco.
+* 50 observações: 20 % (falha); 200: 2,4 %; 1000: 5,7 %.
+* Tempo por treino: ~50 s (4×32, 6000 épocas, 1 thread de CPU).

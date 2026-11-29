@@ -185,7 +185,7 @@ def figuras():
         m, s = m.reindex(ordem), s.reindex(ordem)
         fig, ax = plt.subplots(figsize=(LARG_TOTAL * 0.55, 2.4))
         cs = cores or [CORES["final"]] * len(ordem)
-        ax.bar(range(len(ordem)), m.values, yerr=s.values, color=cs, capsize=3,
+        ax.bar(range(len(ordem)), m.values, yerr=[np.minimum(s.values, 0.9 * m.values), s.values], color=cs, capsize=3,
                error_kw=dict(lw=1, ecolor=CORES["verdadeira"]))
         for i, (v, r) in enumerate(zip(m.values, ordem)):   # pontos individuais (sementes)
             pts = df[df.rotulo == r].erro_rel_pct
@@ -206,22 +206,23 @@ def figuras():
         sig = sorted(df.sigma.unique())
         for fonte, cor, mk in (("numerica", CORES["final"], "o"), ("analitica", CORES["fisica"], "s")):
             g = df[df.fonte == fonte].groupby("sigma")
-            axs[0].errorbar(sig, g.erro_rel_pct.mean(), g.erro_rel_pct.std(), color=cor,
+            axs[0].errorbar(sig, g.erro_rel_pct.mean(), [0 * g.erro_rel_pct.std(), g.erro_rel_pct.std()], color=cor,
                             marker=mk, capsize=3, label=f"PINN, dados {fonte[:-1]}os".replace("numericos", "numéricos").replace("analiticos", "analíticos"))
             axs[1].errorbar(sig, g.tempo_s.mean(), g.tempo_s.std(), color=cor, marker=mk, capsize=3,
                             label=f"PINN ({fonte})")
         g = df[df.fonte == "numerica"].groupby("sigma")
-        axs[0].errorbar(sig, g.erro_mq_pct.mean(), g.erro_mq_pct.std(), color=CORES["alternativa"],
+        axs[0].errorbar(sig, g.erro_mq_pct.mean().clip(lower=1e-3), [0 * g.erro_mq_pct.std(), g.erro_mq_pct.std()], color=CORES["alternativa"],
                         marker="^", ls="--", capsize=3, label="mín. quadrados + solver")
         axs[1].errorbar(sig, g.tempo_mq_s.mean(), g.tempo_mq_s.std(), color=CORES["alternativa"],
                         marker="^", ls="--", capsize=3, label="mín. quadrados + solver")
-        axs[0].set_yscale("symlog", linthresh=0.1)
+        axs[0].set_yscale("log")
+        axs[0].set_ylim(1e-3, 300)
         axs[0].set_xlabel("ruído σ"); axs[0].set_ylabel("erro relativo em M (%)")
         axs[0].set_title("Erro em M × ruído (média ± desvio)")
-        axs[0].legend()
+        axs[0].legend(loc="lower right", fontsize=7)
+        axs[1].set_yscale("log")
         axs[1].set_xlabel("ruído σ"); axs[1].set_ylabel("tempo (s)")
         axs[1].set_title("Tempo de estimação")
-        axs[1].set_ylim(bottom=0)
         salvar(fig, "p2_ruido_erroM")
 
     # (2) viscosidade artificial × ponderação do choque
@@ -237,7 +238,8 @@ def figuras():
                 v = df[(df.valor == e) & (df.rotulo.str.endswith(f"lam={lam}"))].erro_rel_pct
                 m.append(v.mean()); s.append(v.std())
             xs = np.arange(len(eps)) + (j - .5) * w
-            ax.bar(xs, m, w, yerr=s, color=cor, capsize=3, label=nome,
+            m, s = np.array(m), np.array(s)
+            ax.bar(xs, m, w, yerr=[np.minimum(s, 0.9 * m), s], color=cor, capsize=3, label=nome,
                    error_kw=dict(lw=1, ecolor=CORES["verdadeira"]))
             for xx, v in zip(xs, m):
                 ax.text(xx, v * 1.15, f"{v:.1f}", ha="center", va="bottom", fontsize=7)
@@ -245,7 +247,8 @@ def figuras():
         ax.set_yscale("log"); ax.set_xlabel("viscosidade artificial ε")
         ax.set_ylabel("erro relativo em M (%)")
         ax.set_title("Regularização do choque: ε e ponderação λ")
-        ax.legend()
+        ax.set_ylim(top=ax.get_ylim()[1] * 8)
+        ax.legend(loc="upper center", ncol=2, fontsize=7)
         salvar(fig, "p2_eps")
 
     for est, ordem_f, tit, xl in (
@@ -259,7 +262,7 @@ def figuras():
             ordem = [o for o in ordem_f(df) if o in set(df.rotulo)]
             cores = None
             if est == "ativ":
-                cores = [CORES["final"]] * 3 + [CORES["teste"]]
+                cores = None   # ReLU não falhou (ver README)
             barras(df, ordem, tit, xl, f"p2_{est}", cores)
 
     # tempos médios por estudo
@@ -284,10 +287,11 @@ def figuras():
             ax.plot(g.epoca, g.M, color=PALETA[i], label=f"σ = {sg:g}")
         ax.axhline(M_VERD, color=CORES["verdadeira"], ls="--", lw=1, label="M* = 0,5")
         ax.axvspan(0, 1500, color=CORES["regiao"], zorder=0)
-        ax.text(750, ax.get_ylim()[1] * 0.97, "aquecimento\n(só dados)", ha="center", va="top", fontsize=7)
+        ax.text(750, 0.47, "aquecimento\n(só dados)", ha="center", va="top", fontsize=7)
+        ax.set_ylim(0.4, None)
         ax.set_xlabel("época"); ax.set_ylabel("M estimado")
         ax.set_title("Convergência de M durante o treino")
-        ax.legend(ncol=2)
+        ax.legend(ncol=1, loc="upper left", bbox_to_anchor=(1.0, 1.0))
         salvar(fig, "p2_evolucao_M")
 
         g = hn[hn.sigma == SIGMA_BASE]
@@ -310,8 +314,8 @@ def figuras():
         x, t = c["x"], c["t"]
         fig, axs = plt.subplots(1, 3, figsize=(LARG_TOTAL, 2.2), sharey=True)
         ext = [x[0], x[-1], t[0], t[-1]]
-        for ax, Z, tit in ((axs[0], c["S_num"], "S numérica (Godunov)"),
-                           (axs[1], c["S_pinn"], "S prevista (PINN)")):
+        for ax, Z, tit in ((axs[0], c["S_num"], "numérica (Godunov)"),
+                           (axs[1], c["S_pinn"], "PINN")):
             im = ax.imshow(Z, origin="lower", extent=ext, aspect="auto", cmap=cmap_seq, vmin=0, vmax=1)
             ax.set_title(tit); ax.set_xlabel("x"); ax.grid(False)
         axs[0].plot(c["xd"], c["td"], ".", ms=1.5, color="w", alpha=.7)
