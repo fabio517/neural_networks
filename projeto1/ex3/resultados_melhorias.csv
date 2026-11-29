@@ -1,0 +1,12 @@
+estrategia,grupo,n_rep,unidade,rmse_teste_media,rmse_teste_desvio,rmse_malha_media,rmse_malha_desvio
+"v1 (Tanh 64x2, Adam 5000 ep)",base,5,rede,15.855,0.43282,15.287,0.25459
+lr cosseno,generica,5,rede,16.088,0.52603,15.483,0.34797
+cosseno + L-BFGS,generica,5,rede,16.059,0.76507,15.761,0.48319
+cos+LBFGS + wd 1e-2,generica,5,rede,28.481,7.8183,26.186,7.2106
+ensemble 5 (cos+LBFGS),generica,3,ensemble,15.481,0.20078,14.858,0.19642
+CV 5-fold (largura/wd) + ens. 5,generica,3,ensemble,15.143,0.026239,14.768,0.064803
+híbrido: parábola + rede,conhecimento,5,rede,17.067,0.89774,15.943,1.3945
+"features x, sin/cos(pi x) (sem parábola)",conhecimento,5,rede,9.8837,1.5522,8.985,1.1007
+"parábola + Fourier, w por CV (1pi)",conhecimento,5,rede,0.18383,0.0472,0.19625,0.076055
+"parábola + Fourier, w por CV + ens. 5 (v2)",conhecimento,3,ensemble,0.11769,0.040251,0.12221,0.046122
+parábola + Fourier w=pi dado (oráculo),conhecimento,5,rede,0.18383,0.0472,0.19625,0.076055

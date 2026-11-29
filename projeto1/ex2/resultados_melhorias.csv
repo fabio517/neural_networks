@@ -1,0 +1,10 @@
+estrategia,grupo,n_rep,unidade,rmse_teste_media,rmse_teste_desvio,rmse_malha_media,rmse_malha_desvio
+"v1 (Tanh 32x2, Adam 5000 ep)",base,5,rede,1.8445,0.48106,1.6491,0.27296
+lr cosseno,generica,5,rede,1.7905,0.53634,1.6112,0.29313
+cosseno + L-BFGS,generica,5,rede,1.7924,0.54265,1.6336,0.29268
+cos+LBFGS + wd 1e-3,generica,5,rede,1.9536,0.73531,1.8126,0.33461
+ensemble 5 (cos+LBFGS),generica,3,ensemble,1.4021,0.17318,1.3832,0.10365
+CV 5-fold (Tanh 16x2),generica,5,rede,2.0222,0.61063,1.8486,0.35936
+envelope gaussiano (Tanh),conhecimento,5,rede,1.4927,0.18153,1.4513,0.17762
+ativação gaussiana 32x2,conhecimento,5,rede,1.3145,0.085685,1.2165,0.030476
+ensemble 5 ativação gaussiana (v2),conhecimento,3,ensemble,1.371,0.084568,1.2032,0.044353

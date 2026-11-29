@@ -1,0 +1,13 @@
+estrategia,grupo,ativacao,residuos,lambda_cv,n_rep,unidade,rmse_teste_media,rmse_teste_desvio,rmse_malha_media,rmse_malha_desvio
+v1 genérica: Tanh 32x2 cos+LBFGS,ref,Tanh,-,0,5,rede,1.7924,0.54265,1.6336,0.29268
+v2: ativação gaussiana (rede única),ref,Gauss,-,0,5,rede,1.3145,0.085685,1.2165,0.030476
+v2 final: gaussiana + ensemble 5,ref,Gauss,-,0,3,ensemble,1.371,0.084568,1.2032,0.044354
+"fraca Tanh: y->0 longe (BC no anel 4,5-7)",fraca,Tanh,decay,0.1,5,rede,1.4015,0.12076,1.3094,0.070038
+fraca Tanh: Laplaciano (suavidade),fraca,Tanh,lap,0.1,5,rede,1.4799,0.27266,1.4968,0.31176
+fraca Tanh: decaimento + Laplaciano,fraca,Tanh,decay+lap,10,5,rede,2.1159,0.38311,1.9601,0.17571
+"fraca Gauss: y->0 longe (BC no anel 4,5-7)",fraca,Gauss,decay,0.1,5,rede,1.2341,0.079559,1.1124,0.066826
+fraca Gauss: y~0 na borda do domínio,fraca,Gauss,borda,0.1,5,rede,1.1555,0.080853,1.0016,0.070561
+fraca Gauss: Laplaciano (suavidade),fraca,Gauss,lap,0.001,5,rede,1.2728,0.11301,1.27,0.059206
+fraca Gauss: |grad y|² (suavidade),fraca,Gauss,grad,0.1,5,rede,1.389,0.099623,1.3872,0.051556
+fraca Gauss: decaimento + Laplaciano,fraca,Gauss,decay+lap,10,5,rede,1.4208,0.08456,1.4538,0.14799
+fraca Gauss: decaimento + ensemble 5,fraca,Gauss,decay,0.1,3,ensemble,1.2644,0.065877,1.1039,0.034917

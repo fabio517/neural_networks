@@ -1,0 +1,611 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage[section]{placeins}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\contentsname}{Sumário}
+\renewcommand{\refname}{Referências}
+\renewcommand{\abstractname}{Resumo}
+\captionsetup{font=small,labelfont=bf}
+\captionsetup[sub]{font=small}
+\graphicspath{{../figs/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+
+\newcommand{\kgm}{\ensuremath{\,\mathrm{kg/m^3}}}
+\newcommand{\rhoc}{\rho_c}
+\newcommand{\Tp}{\Theta'}
+\newcommand{\ens}{\textit{ensemble}}
+
+\title{Projeto 1 -- Redes neurais \textit{feed-forward} em PyTorch\\[4pt]
+\large IC907/CV970 -- Inteligência Artificial Aplicada a Problemas de Engenharia\\
+\large Unicamp, 2º semestre de 2026}
+\author{Fabio Martins}
+\date{Entrega: 1º de dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Quatro redes \textit{feed-forward} (MLP) em PyTorch aproximam $y=x^3$, a função \textit{peaks}, uma função de Rastrigin e a densidade do CO$_2$ perto do ponto crítico. Cada problema começou com uma MLP simples e evoluiu por tentativas medidas como média $\pm$ desvio em 5 sementes, com escolhas feitas por validação cruzada só no treino. \textbf{Ex.~1:} \ens{} de 5 MLPs com simetria ímpar imposta: teste $0{,}103\to0{,}014$ e erro em $[-6,6]$ $15{,}4\to2{,}9$; restrições de EDO (PINN) zeram a extrapolação, mas equivalem a conhecer a função. \textbf{Ex.~2:} \ens{} com ativação gaussiana: malha $1{,}65\to1{,}20$; o limite são os 20 pontos (com 100 pontos, $0{,}26$). \textbf{Ex.~3:} com 30 pontos nenhuma MLP genérica supera o chute constante ($15{,}2$); só parábola + \textit{features} $\sin/\cos(\omega x)$ ($\omega=\pi$ por CV), que usa a forma da função, chega a $0{,}12$. \textbf{Ex.~4:} coordenadas polares $(R,\Theta')$ centradas no ponto crítico e cortadas na saturação, esqueleto helicoidal H2 + $R^\beta\,$MLP$(R,\cos\Theta',\sin\Theta')$, L-BFGS com penalidade de monotonia e condição de contorno de Span--Wagner: RMSE de teste $2{,}43\to0{,}95\kgm$ (\ens), salto de fase $257$ (referência $255$) e $\rho(T_c,P_c)=\rho_c$ exato. Numa comparação com o mesmo protocolo, a MLP$(T,P)$ fica em $1{,}55$ e não tem salto.
+\end{abstract}
+
+{\setcounter{tocdepth}{1}\tableofcontents}
+
+%=====================================================================
+\section{Metodologia}
+
+\begin{itemize}
+  \item \textbf{Rede:} MLP \textit{feed-forward} (classe \texttt{ANN} em \texttt{comum.py}, baseada na da aula), camadas ocultas configuráveis, saída linear, perda MSE.
+  \item \textbf{Normalização:} entradas e saída por \textit{z-score} com estatísticas do treino.
+  \item \textbf{Otimização:} Adam com taxa de aprendizado em decaimento cosseno, seguido de refinamento L-BFGS \textit{full-batch} (busca de Wolfe). A primeira tentativa usava só Adam com taxa fixa.
+  \item \textbf{Variabilidade:} cada estratégia é treinada com 5 sementes de inicialização; as barras mostram média $\pm$ desvio (estratégias com \ens: 3 grupos de 5 redes).
+  \item \textbf{Seleção:} hiperparâmetros e pesos de penalidade escolhidos por validação cruzada (LOO ou 5-fold) \emph{só no treino}; o teste nunca decide nada.
+  \item \textbf{Modelo final:} \ens{} (média) de 5 redes, que também dá uma banda de incerteza.
+  \item \textbf{Métricas:} RMSE de teste; nos Ex.~2--3 também RMSE em malha densa (usa a função verdadeira, só para diagnóstico); no Ex.~1, RMSE em $[-6,6]$ (inclui extrapolação); no Ex.~4, métricas físicas (salto de fase, densidades saturadas, monotonia).
+  \item \textbf{Classificação das tentativas:} \emph{genéricas} (otimizador, CV, \ens, regularização), \emph{conhecimento da forma} (simetria, ativação, \textit{features}) e \emph{restrições físicas/PINN} \cite{raissi} (resíduos por \textit{autograd} em pontos de colocação sem rótulo). As cores das figuras seguem isso: cinza = primeira tentativa (v1), laranja = genérica, azul = conhecimento da forma / modelo final, verde = PINN.
+  \item \textbf{Rótulos nas figuras:} ``v1'' = primeira tentativa; no Ex.~4, ``v2'' = modelo final sem a condição de contorno de Span--Wagner e ``v3'' = modelo final.
+  \item \textbf{Coerência dos números:} barras = média de 5 sementes; mapas, superfícies e cortes = execução principal (semente 0). Por isso há diferenças pequenas (ex.: Ex.~3 final $0{,}12$ na barra e $0{,}18$ no mapa).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Primeira tentativa e modelo final de cada exercício (médias em 5 sementes; desvios nas figuras de tentativas; \ens{} entre parênteses). Métrica extra: Ex.~1, RMSE em $[-6,6]$; Ex.~2--3, RMSE na malha densa; Ex.~4, salto de densidade em $7{,}2$ MPa (referência $255\kgm$).}
+\label{tab:resumo}
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}c>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{6.2cm}cc@{}}
+\toprule
+Ex. & Primeira tentativa (v1) & Modelo final & RMSE teste (v1 $\to$ final) & Métrica extra \\
+\midrule
+1 & SiLU [32,32], Adam & \ens{} 5 $\times$ SiLU [32,32,32], ímpar, Adam+cos+L-BFGS & $0{,}103\to0{,}014$ & $15{,}4\to2{,}87$ \\
+2 & Tanh [32,32], Adam & \ens{} 5 $\times$ [32,32], ativação gaussiana & $1{,}84\to1{,}37$ & $1{,}65\to1{,}20$ \\
+3 & Tanh [64,64], Adam & parábola + MLP[16,16]$(\sin,\cos\,\omega x)$, $\omega=\pi$, \ens{} 5 & $15{,}9\to0{,}118$ & $15{,}3\to0{,}122$ \\
+4 & H2 + $R^\beta$MLP$(R,\Theta')$, Adam+cos & H2 + $R^\beta$MLP$(R,\cos\Theta',\sin\Theta')$, L-BFGS + física, \ens{} 5 & $2{,}43\to1{,}04$ $(0{,}95)$ & $302\to257$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%=====================================================================
+\section{\texorpdfstring{Exercício 1 -- $y=x^3$}{Exercício 1 -- y = x³}}
+
+\textbf{Enunciado:} 10 pontos de treino e 5 de teste em $[-4,4]$; gráfico em $[-6,6]$ (inclui extrapolação).
+
+\textbf{Modelo final:} \ens{} de 5 MLPs $1\to[32,32,32]\to1$, SiLU, com simetria ímpar imposta na arquitetura,
+\begin{equation}
+y(x)=g(x)-g(-x),\qquad g=\mathrm{MLP}_{[32,32,32],\,\mathrm{SiLU}},
+\end{equation}
+2209 parâmetros por rede; Adam ($3\times10^{-3}$, cosseno, 3000 épocas) + L-BFGS (300 iterações).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex1_ajuste.pdf}
+\caption{\textbf{A simetria ímpar faz a rede acompanhar $x^3$ fora dos dados.} (a) Verdadeira, primeira tentativa (v1, cinza) e final (azul, média $\pm2\sigma$ do \ens); extrapolação $|x|>4$ sombreada. (b) Erro absoluto (log). RMSE em $[-6,6]$: $15{,}3\to2{,}67$; só na extrapolação: $26{,}4\to4{,}62$. A v1 extrapola quase como reta. A banda do \ens{} é estreita e \emph{não cobre} o erro de extrapolação: as redes erram juntas.}
+\label{fig:ex1ajuste}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[c]{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{ex1_perda.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.47\linewidth}
+\caption{\textbf{Perda por época} (membro 0 do \ens{} final e v1 em cinza; treino cheio, teste tracejado). Só as 3000 épocas de Adam aparecem na curva; o triângulo marca o resultado após o L-BFGS, que reduz a perda mais uma ordem de grandeza. Não há sobreajuste visível: teste e treino caem juntos.}
+\label{fig:ex1perda}
+\end{minipage}
+\end{figure}
+
+\subsection*{Tentativas}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex1_estrategias.pdf}
+\caption{\textbf{Tentativas no Ex.~1} (média $\pm$ desvio, 5 sementes). (a) RMSE de teste; (b) RMSE em $[-6,6]$. Melhor genérica (cosseno + L-BFGS + CV, 32$\times$3): $0{,}023$ / $6{,}22$. Final (ímpar + CV + \ens): $0{,}014$ / $2{,}87$. PINN forte (Euler $xy'-3y=0$, $y'''=6$): $\approx10^{-3}$--$10^{-4}$, mas equivale a dar a função. Tikhonov ($y''$ pequena): $0{,}79$ (barra cortada) e $24{,}7$.}
+\label{fig:ex1estr}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Otimização:} L-BFGS após o Adam é o maior ganho genérico (teste $0{,}10\to0{,}03$; $[-6,6]$: $15\to6{,}7$). Cosseno sozinho piora ($0{,}195$): a taxa final é tão pequena que o Adam para de refinar.
+  \item \textbf{Mais épocas e \textit{weight decay}} não ajudam. O \ens{} reduz a variância (desvio $0{,}024\to0{,}009$), não o viés.
+  \item \textbf{Conhecimento da forma:} $x^3$ é ímpar; impor $y=g(x)-g(-x)$ corta o erro em $[-6,6]$ de $\approx7$ para $\approx2{,}9$.
+  \item \textbf{Restrições PINN} (50 pontos de colocação em $[-6,6]$, peso por CV): a EDO de Euler $xy'-3y=0$ zera a extrapolação ($0{,}0068$). Mas EDO + um dado \emph{determina} $x^3$: é conhecer a função. Com colocação só em $[-4,4]$ o erro volta a $1{,}48$: a lei só vale onde é cobrada. $y''''=0$ ($0{,}21$) declara ``polinômio de grau $\le3$''. Penalizar curvatura (genérica) puxa a rede para uma reta: $24{,}7$.
+\end{itemize}
+
+\subsection*{Impacto da arquitetura e análise crítica}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex1_arquitetura.pdf}
+\caption{\textbf{Largura, profundidade e ativação} (Adam, 3000 épocas, média $\pm$ desvio; cinza = v1). Largura (1 camada): [8] $5{,}21$/$38{,}3$; [32] $1{,}40$/$25{,}5$; [128] $0{,}87$/$20{,}1$ (teste/$[-6,6]$). Profundidade (32): 2 camadas $0{,}250$/$17{,}1$; 3 camadas $0{,}134$/$13{,}5$. Ativação: ReLU $1{,}16$/$35{,}3$; Tanh $0{,}212$/$33{,}5$; SiLU $0{,}250$/$17{,}1$.}
+\label{fig:ex1arq}
+\end{figure}
+
+\begin{itemize}
+  \item Profundidade é o eixo mais eficaz (32$\times$3 foi também a escolha da CV); largura ajuda pouco além de 32.
+  \item ReLU é linear por partes; Tanh satura e achata fora de $[-4,4]$; SiLU cresce na extrapolação.
+  \item Nenhuma MLP genérica extrapola uma cúbica: fora dos dados ela tende a ser quase linear. A CV mede interpolação e não ``vê'' a extrapolação.
+  \item O ganho final (teste $\approx7\times$, $[-6,6]$ $\approx5\times$) vem de \emph{otimização} (L-BFGS) + \emph{viés indutivo} (paridade).
+\end{itemize}
+
+%=====================================================================
+\section{Exercício 2 -- Função \textit{peaks}}
+
+\textbf{Enunciado:} \textit{peaks} em $[-3,3]^2$, 20 pontos de treino e 10 de teste.
+
+\textbf{Modelo final:} \ens{} de 5 MLPs $2\to[32,32]\to1$ com ativação gaussiana $\phi(z)=e^{-z^2}$ (1185 parâmetros cada), \textit{weight decay} $10^{-4}$, Adam ($3\times10^{-3}$, cosseno, 3000 épocas) + L-BFGS (300). A ativação gaussiana usa conhecimento da forma: \textit{peaks} é soma de gaussianas vezes polinômios.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex2_superficies.pdf}
+\caption{\textbf{Os dados não amostram o pico principal.} (a) Verdadeira com treino (20, pontos) e teste (10, quadrados); (b) v1 (Tanh 32$\times$2); (c) final. Escala de cores comum. O pico em $(0;\,1{,}6)$, altura $\approx8$, não tem pontos de treino vizinhos; nenhum modelo o reproduz.}
+\label{fig:ex2sup}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.53\linewidth}
+\centering\includegraphics[width=\linewidth]{ex2_erro.pdf}
+\caption{$|$erro$|$: v1 e final.}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.44\linewidth}
+\centering\includegraphics[width=\linewidth]{ex2_3d.pdf}
+\caption{Verdadeira (arame) e final (azul).}
+\end{subfigure}
+\caption{\textbf{Erro concentrado onde faltam dados.} RMSE na malha: v1 $1{,}23$, final $1{,}16$ (semente 0); erro máximo $5{,}5$ e $5{,}0$, ambos no pico sem dados.}
+\label{fig:ex2erro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.47\linewidth}
+\centering\includegraphics[width=\linewidth]{ex2_perda.pdf}
+\caption{Perda por época (v1).}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.51\linewidth}
+\centering\includegraphics[width=\linewidth]{ex2_npontos.pdf}
+\caption{RMSE na malha vs.\ número de pontos.}
+\end{subfigure}
+\caption{\textbf{Sobreajuste e falta de dados.} (a) Treino cai a $\sim10^{-5}$ e teste estaciona em $\sim0{,}5$ (perdas normalizadas): a rede decora os 20 pontos. (b) Mesma arquitetura da v1 com mais pontos: $N=20\to1{,}55$; $50\to1{,}32$; $100\to0{,}26$; $400\to0{,}054$. O modelo final com $N=20$ ($1{,}20$) fica muito acima do que 100 pontos dariam.}
+\label{fig:ex2perda}
+\end{figure}
+
+\subsection*{Tentativas}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex2_estrategias.pdf}
+\caption{\textbf{Tentativas no Ex.~2} (média $\pm$ desvio, 5 sementes): (a) teste (10 pontos), (b) malha densa. v1 $1{,}84$/$1{,}65$; \ens{} Tanh $1{,}40$/$1{,}38$; final (gaussiana + \ens) $1{,}37$/$1{,}20$; CV 5-fold (escolheu 16$\times$2) $2{,}02$/$1{,}85$ (pior). Melhor PINN fraca (gaussiana + $y\approx0$ na borda): $1{,}16$/$1{,}00$.}
+\label{fig:ex2estr}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Genéricas:} só o \ens{} ajuda (malha $1{,}65\to1{,}38$, desvio $0{,}27\to0{,}10$). Cosseno e L-BFGS não mudam nada: o treino já é $\approx0$, o erro é de generalização.
+  \item \textbf{CV com 20 pontos é ruidosa:} escolheu uma rede menor, pior na malha. Registrada como tentativa fracassada.
+  \item \textbf{Forma:} ativação gaussiana $\approx1{,}2$ com variância mínima; envelope gaussiano ajuda menos ($1{,}45$).
+  \item \textbf{PINN:} a \textit{peaks} não satisfaz EDP simples nem tem simetria. Só restrições fracas: decaimento em anel fora do domínio ($1{,}11$) e $y\approx0$ na borda ($1{,}00$, mas $|$peaks$|$ chega a $0{,}3$ ali; exploratório). Laplaciano e $|\nabla y|^2$ são neutros ou pioram.
+\end{itemize}
+
+\subsection*{Impacto da arquitetura e análise crítica}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex2_arquitetura.pdf}
+\caption{\textbf{Arquitetura muda pouco} (RMSE na malha; largura $\times$ profundidade para ReLU, Tanh e SiLU; contorno azul = melhor de cada ativação). Faixa $1{,}4$--$3{,}3$; melhores ReLU 128$\times$3 ($1{,}4$) e Tanh 128$\times$3 ($1{,}5$), dentro do ruído. Uma camada é pior; SiLU é a pior ativação (exagera nos cantos).}
+\label{fig:ex2arq}
+\end{figure}
+
+\begin{itemize}
+  \item O gargalo é a amostragem: com 100 pontos a mesma rede recupera os picos ($0{,}26$); nenhuma arquitetura ou regularização compensa 20 pontos.
+  \item Acima de 32$\times$2 não há ganho; ReLU gera facetas lineares por partes.
+  \item A banda do \ens{} é maior onde faltam pontos, mas não no pico principal: as redes concordam no erro.
+  \item RMSE de teste com 10 pontos é ruidoso; por isso a malha densa (só diagnóstico).
+\end{itemize}
+
+%=====================================================================
+\section{Exercício 3 -- Função de Rastrigin}
+
+\textbf{Enunciado:} $y=x_1^2+x_2^2-10(\cos\pi x_1+\cos\pi x_2)$ em $[-5,5]^2$, 30 pontos de treino e 20 de teste.
+
+\textbf{Modelo final (usa a forma da função):}
+\begin{equation}
+y=x_1^2+x_2^2+\mathrm{MLP}_{[16,16],\tanh}\big(\sin\omega x_1,\cos\omega x_1,\sin\omega x_2,\cos\omega x_2\big),
+\end{equation}
+$\omega$ escolhido por CV no treino entre $\{0{,}5\pi,\dots,2\pi\}$ (deu $\omega=\pi$; erro de validação $0{,}21$ contra $>4{,}7$), \ens{} de 5 redes. \textbf{A parábola e a família seno/cosseno são conhecimento prévio}: a rede só combina 4 \textit{features}; é quase um ajuste paramétrico.
+
+Referências na malha: chute constante (média) $15{,}2$; só a parábola $10{,}05$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex3_superficies.pdf}
+\caption{\textbf{30 pontos para $\approx25$ vales.} (a) Verdadeira com treino (30) e teste (20); (b) v1 (Tanh 64$\times$2): superfície suave sem relação com os vales; (c) final: vales recuperados porque o modelo já contém a parábola e $\sin/\cos(\pi x)$.}
+\label{fig:ex3sup}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.53\linewidth}
+\centering\includegraphics[width=\linewidth]{ex3_erro.pdf}
+\caption{$|$erro$|$: v1 e final.}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.44\linewidth}
+\centering\includegraphics[width=\linewidth]{ex3_3d.pdf}
+\caption{Verdadeira (arame) e final (azul).}
+\end{subfigure}
+\caption{\textbf{Erro da v1 é do tamanho da própria função.} RMSE na malha: v1 $15{,}49$ (máx.\ $45{,}3$ nos cantos), final $0{,}18$ (máx.\ $0{,}7$), semente 0.}
+\label{fig:ex3erro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex3_corte.pdf}
+\caption{\textbf{Corte $y(x_1,\,x_2=0)$.} A v1 (cinza) passa pelos poucos pontos com uma curva suave; o modelo final coincide com a verdadeira (tracejada).}
+\label{fig:ex3corte}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.47\linewidth}
+\centering\includegraphics[width=\linewidth]{ex3_perda.pdf}
+\caption{Perda por época (final).}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.51\linewidth}
+\centering\includegraphics[width=\linewidth]{ex3_npontos.pdf}
+\caption{MLP genérica vs.\ número de pontos.}
+\end{subfigure}
+\caption{\textbf{O limite é a densidade de amostragem.} (a) Perda do modelo final, normalizada após subtrair a parábola (não comparável à da v1). (b) MLP genérica Tanh 128$\times$3: $N=30\to15{,}3$ (= constante $15{,}2$); $200\to6{,}05$; $1000\to1{,}15$; $4000\to0{,}30$. O final, com 30 pontos, dá $0{,}12$, mas só porque conhece a forma.}
+\label{fig:ex3perda}
+\end{figure}
+
+\subsection*{Tentativas}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex3_estrategias.pdf}
+\caption{\textbf{Tentativas no Ex.~3} (média $\pm$ desvio; linhas tracejadas: parábola $10{,}05$ e constante $15{,}2$). Genéricas: $14{,}8$--$16$ (\textit{weight decay} $10^{-2}$: $26{,}2$). Forma: só parábola $15{,}9$; só Fourier $8{,}98$; parábola + Fourier $0{,}196$, com \ens{} $0{,}122$ (final). Sem conhecer $f$: par + troca $x_1\leftrightarrow x_2$ duras $3{,}36$; aditiva com $f$ par $4{,}04$. EDP de Helmholtz + simetrias duras: $0{,}573$.}
+\label{fig:ex3estr}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Genéricas não resolvem:} L-BFGS, cosseno, CV e \ens{} só reduzem a variância ($15{,}3\to14{,}8$). O problema é de dados, não de otimização.
+  \item \textbf{Forma:} só a combinação parábola + Fourier funciona ($0{,}12$). Cada parte sozinha falha.
+  \item \textbf{Restrição dura sem conhecer $f$ já ajuda:} $y=f(x_1)+f(x_2)$ com $f$ par ($4{,}0$) ou paridade + troca impostas na arquitetura ($3{,}4$) batem a constante e a parábola. As mesmas restrições como penalidade branda quase não ajudam ($9$--$14$).
+  \item \textbf{PINN forte:} $\Delta y+\pi^2y=4+\pi^2|x|^2$ (verificada) equivale a conhecer $\pi$ e a parábola; sozinha ($10{,}7$) admite soluções homogêneas; com simetrias duras, $0{,}57$, ainda pior que o final.
+\end{itemize}
+
+\subsection*{Impacto da arquitetura e análise crítica}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex3_arquitetura.pdf}
+\caption{\textbf{Nenhuma arquitetura genérica supera o chute constante} (RMSE na malha; largura $\times$ profundidade $\times$ ativação). Faixa $14{,}6$--$21{,}4$; melhor ReLU 128$\times$3 ($14{,}6$), pior Tanh 16$\times$1 ($21{,}4$); constante $=15{,}2$.}
+\label{fig:ex3arq}
+\end{figure}
+
+\begin{itemize}
+  \item Prova de que o limite são os dados: arquitetura (Fig.~\ref{fig:ex3arq}) não muda nada; número de pontos (Fig.~\ref{fig:ex3perda}b) muda tudo. É um limite tipo Nyquist (período 2, 5 períodos por eixo), cujo custo cresce com a dimensão.
+  \item Baixo erro de treino com 30 pontos ($0{,}2$) era memorização, não qualidade.
+  \item O $0{,}12$ do final \emph{não} demonstra que uma MLP aprende Rastrigin com 30 pontos; demonstra o valor do conhecimento prévio. A CV só ``descobriu'' $\omega$ dentro de uma família já dada.
+  \item Sem conhecer $f$, a melhor opção honesta é a restrição estrutural dura ($3$--$4$).
+\end{itemize}
+
+%=====================================================================
+\section{\texorpdfstring{Exercício 4 -- Densidade do CO$_2$ perto do ponto crítico}{Exercício 4 -- Densidade do CO2 perto do ponto crítico}}
+
+\textbf{Enunciado:} 400 pontos do CoolProp (malha $20\times20$, $T\in[288{,}15;\,318{,}15]$ K, $P\in[7;\,8]$ MPa), 300 de treino e 100 de teste (semente 0). Ponto crítico: $T_c=304{,}128$ K, $P_c=7{,}377$ MPa, $\rho_c=467{,}6\kgm$.
+
+\subsection{Os dados}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_dados.pdf}
+\caption{\textbf{Um salto que termina num ponto.} (a) $\rho(T,P)$ nos 400 pontos, isócoras $250$--$750\kgm$, curva de saturação (Wagner) e ponto crítico; regiões de líquido, vapor e supercrítico. (b) Cortes $\rho(T)$ a $7{,}00$--$8{,}00$ MPa: salto abaixo de $P_c$, subida íngreme acima. A equação de saturação separa todos os pontos de vapor ($\rho\le345$) dos de líquido ($\rho\ge578$).}
+\label{fig:ex4dados}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_superficie_original.pdf}
+\caption{\textbf{A superfície original $\rho(T,P)$ dos dados.} Interpolação linear dos 400 pontos do CoolProp ao longo de cada isóbara, separadamente nos ramos líquido e vapor, com as bordas do salto nas densidades saturadas de Span--Wagner (linhas pretas, de $638/304\kgm$ a $7{,}00$ MPa até $\rho_c=467{,}6\kgm$ na estrela). Pontos: treino (pretos) e teste (vermelhos vazados). (a) Vista do lado do vapor: o degrau é uma parede vertical que encolhe até o ponto crítico e continua acima de $P_c$ como a frente íngreme (Widom). (b) Vista de frente para a isóbara de $7$ MPa: perfil do degrau. Escala de cores $150$--$900\kgm$, a mesma das Figs.~\ref{fig:ex4dados} e \ref{fig:ex4suppred}.}
+\label{fig:ex4supdados}
+\end{figure}
+
+\begin{itemize}
+  \item Abaixo de $P_c$: descontinuidade ao longo da saturação. Acima: frente íngreme (linha de Widom). No ponto crítico o salto vai a zero como $(T_c-T)^\beta$.
+  \item Uma MLP em $(T,P)$ é contínua: ela só pode \emph{borrar} o salto.
+  \item Em 3D (Fig.~\ref{fig:ex4supdados}) a superfície é um ``degrau dobrado'': dois platôs suaves (líquido $578$--$868$, vapor $183$--$345\kgm$ nos dados) ligados por uma parede vertical cuja altura $\rho_l-\rho_v$ vai de $334\kgm$ ($7$ MPa) a zero em $P_c$.
+\end{itemize}
+
+\subsection{\texorpdfstring{Coordenadas $(R,\Theta')$ e a hélice}{Coordenadas (R, Θ') e a hélice}}
+
+A ideia central: colocar o salto na \emph{fronteira} do domínio. Coordenadas centradas no ponto crítico,
+\begin{equation}
+t=\frac{T-T_c}{15\ \mathrm{K}},\quad p=\frac{P-P_c}{0{,}5\ \mathrm{MPa}},\quad R=\sqrt{t^2+p^2},\quad \Theta=\operatorname{atan2}(p,t),\quad \Theta'=\big(\Theta-\Theta_s(R)\big)\bmod 2\pi,
+\end{equation}
+onde $\Theta_s(R)$ é o ângulo em que o círculo de raio $R$ cruza a curva de saturação, dada pela equação auxiliar de Wagner (Span \& Wagner \cite{span}), com $\tau=1-T/T_c$:
+\begin{equation}
+\ln\frac{P_s}{P_c}=\frac{T_c}{T}\left(-7{,}0602\,\tau+1{,}9391\,\tau^{1{,}5}-1{,}6464\,\tau^{2}-3{,}2996\,\tau^{4}\right).
+\end{equation}
+Assim $\Theta'=0^+$ é o vapor saturado e $\Theta'\to2\pi^-$ o líquido saturado; dentro do domínio $\rho(R,\Theta')$ é contínua.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_coordenadas.pdf}
+\caption{\textbf{A mudança de coordenadas.} (a) Plano $(t,p)$: círculos de $R$, domínio dos dados (sombreado), saturação como corte; $\Theta'$ é medido a partir do corte (vapor $\Theta'\to0^+$, líquido $\Theta'\to2\pi^-$). (b) $\rho$ vs.\ $\Theta'$ colorido por $R$: uma ``escada em caracol'', com mínimo do lado do gás ($\approx60^\circ$) e degrau da linha de Widom em $\Theta'\approx180^\circ$.}
+\label{fig:ex4coord}
+\end{figure}
+
+\textbf{Esqueleto helicoidal.} Com $G(0^+)=-1$ e $G(2\pi^-)=+1$,
+\begin{equation}
+\rho_H=\rhoc+a\,R^{\beta}\,G(\Theta')+100\,(b_1t+b_2p+b_3t^2+b_4tp+b_5p^2),
+\end{equation}
+\begin{align}
+\textbf{H1 (rampa):}\quad & G=\Theta'/\pi-1,\\
+\textbf{H2 (sigmoide):}\quad & G=2\,\frac{s(u)-s(-1)}{s(1)-s(-1)}-1,\\
+& u=-\cos(\Theta'/2),\quad s(v)=\tanh\!\big(k_0R^{-\gamma}(v-u_0)\big).\nonumber
+\end{align}
+O salto no corte vale $2aR^\beta$, imitando a lei de coexistência $\rho_l-\rho_v\propto(T_c-T)^\beta$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{ex4_helice_3d.pdf}
+\caption{\textbf{Superfície do modelo final no disco $R\le0{,}75$.} Voltas em $R=0{,}25$, $0{,}5$ e $0{,}75$; as bordas do corte são $\rho_l$ e $\rho_v$ saturadas; o degrau $2aR^\beta$ fecha no ponto crítico (estrela, $\rho_c=467{,}6\kgm$).}
+\label{fig:ex4helice}
+\end{figure}
+
+\subsection{O modelo final}
+
+\begin{equation}
+\rho=\rho_{H2}(R,\Theta')+R^{\beta}\cdot100\cdot\frac15\sum_{m=1}^{5}\mathrm{MLP}^{(m)}_{[32,32],\tanh}\big(R,\cos\Theta',\sin\Theta'\big),
+\end{equation}
+com $\beta=0{,}326$ fixo (expoente universal, classe Ising 3D).
+\begin{itemize}
+  \item 1226 parâmetros por rede; H2 e MLP treinados juntos.
+  \item $R^\beta$: $\rho\to\rhoc$ no ponto crítico em qualquer ângulo, por construção.
+  \item $(\cos\Theta',\sin\Theta')$: a correção da rede é periódica, logo igual nos dois lados do corte; o salto vem \emph{só} da hélice ($2aR^\beta$).
+  \item Treino: Adam + cosseno (6000 épocas) $\to$ L-BFGS (500 it.) com perda
+  \begin{equation}
+  \mathcal{L}=\mathcal{L}_d+\lambda\,\mathcal{L}_{mono}+\lambda_{bc}\,\mathcal{L}_{bc},\qquad \lambda=1,\ \lambda_{bc}=0{,}1.
+  \end{equation}
+  \item $\mathcal{L}_{mono}=\overline{\mathrm{relu}(\partial_t\hat\rho/100)^2+\mathrm{relu}(-\partial_p\hat\rho/100)^2}$ por \textit{autograd} em 4000 pontos sem rótulo: estabilidade ($\kappa_T>0$, $\alpha_P>0$).
+  \item $\mathcal{L}_{bc}=\tfrac12\big[\overline{((\hat\rho_l-\rho_l^{SW})/100)^2}+\overline{((\hat\rho_v-\rho_v^{SW})/100)^2}\big]$ em 40 temperaturas de saturação. \textbf{Usa conhecimento físico externo}: as equações auxiliares de densidade saturada de Span \& Wagner \cite{span} (ajustadas a medições), não dados do CoolProp.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Tentativas de modelo (teste, semente 0; o salto de referência em $7{,}2$ MPa é $255\kgm$).}
+\label{tab:ex4modelos}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Modelo & Parâmetros & RMSE teste & Salto \\
+\midrule
+MLP$(T,P)$ [64,64,64], só Adam & 8577 & $5{,}00$ & $\approx2$ (borrado) \\
+MLP$(R,\Theta')$ [64,64,64] & 8577 & $2{,}18$ & $295$ \\
+Hélice H1 & 7 & $58{,}9$ & $467$ \\
+Hélice H2 & 10 & $18{,}4$ & $393$ \\
+v1: H2 + $R^\beta$MLP$(R,\Theta')$ & 1194 & $2{,}27$ & $301$ \\
+\textbf{Final: H2 + $R^\beta$MLP$(R,\cos\Theta',\sin\Theta')$, \ens{} 5} & $5\times1226$ & $\mathbf{0{,}95}$ & $\mathbf{257}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Resultados e evolução das tentativas}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_superficie_predita.pdf}
+\caption{\textbf{A superfície predita pelo modelo final} (\ens{} v3) numa malha fina de $201\times200$ ajustada à saturação, com as mesmas vistas e a mesma escala de cores da Fig.~\ref{fig:ex4supdados}; pontos: os 400 dados (treino pretos, teste vermelhos vazados). Fora do salto as duas superfícies são indistinguíveis (RMSE de teste $0{,}95\kgm$; erro máximo nos 400 pontos $6{,}9\kgm$); o degrau é vertical e fecha no ponto crítico.}
+\label{fig:ex4suppred}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_superficies_lado_a_lado.pdf}
+\caption{\textbf{O degrau visto de perfil}, janela $T\in[301{,}3;\,304{,}8]$ K, $P\in[7{,}0;\,7{,}42]$ MPa, mesma vista (olhando ao longo da saturação) e mesma escala de cores: (a) dados; (b) MLP$(T,P)$ com o mesmo protocolo; (c) v1; (d) final. A MLP$(T,P)$, contínua, troca o degrau por uma rampa inclinada (a $7{,}2$ MPa desce de $627$ para $320\kgm$ ao longo de $\pm0{,}2$ K em torno de $T_{sat}$); v1 e final mantêm a parede vertical (salto $301$ e $257$; ref.\ $255\kgm$).}
+\label{fig:ex4suplado}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_comparacao_superficies.pdf}
+\caption{\textbf{$|$erro$|$ nos 400 pontos} (escala log $0{,}1$--$100\kgm$): MLP$(T,P)$ com o mesmo protocolo | v1 | final. RMSE de teste $1{,}55$ | $2{,}27$ | $0{,}95$. Atenção: a MLP$(T,P)$ parece limpa porque o erro de \emph{treino} é minúsculo (sobreajuste); o problema dela é físico, entre os pontos (Fig.~\ref{fig:ex4salto}).}
+\label{fig:ex4erro}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_salto.pdf}
+\caption{\textbf{O salto de fase.} (a) $\rho(T)$ a $7{,}2$ MPa: dados ($7{,}21$ MPa), MLP$(T,P)$, v1, final e $\rho_l/\rho_v$ de Span--Wagner ($597/342$). (b) Zoom de $\pm80$ mK em $T_{sat}=303{,}07$ K: o final salta $257$ (ref.\ $255$); a MLP$(T,P)$ é uma rampa contínua; a v1 erra os dois lados. Tracejado: versão suavizada $\mathrm{C}^\infty$ ($\delta=0{,}005$ rad, rampa de $\approx30$ mK).}
+\label{fig:ex4salto}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_vistas_cortes.pdf}
+\caption{\textbf{A superfície predita fatiada.} (a) Isotermas $\rho(P)$ a $296{,}0$; $302{,}4$; $303{,}9$ e $308{,}7$ K; (b) isóbaras $\rho(T)$ a $7{,}00$; $7{,}21$; $7{,}42$ e $8{,}00$ MPa. Linhas: final (azul) e MLP$(T,P)$ (laranja, só visível no salto); pontos: dados de treino e teste; tracejado: $\rho_c$. O ajuste vale em toda a superfície, não só no salto: erro máximo do final nos pontos de cada corte $0{,}25$--$4{,}4\kgm$, maior na frente íngreme supercrítica ($8$ MPa).}
+\label{fig:ex4cortes}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_evolucao.pdf}
+\caption{\textbf{Evolução acumulada} (barras: média $\pm$ desvio em 5 sementes; losangos: \ens). (a) RMSE de teste: v1 $2{,}43\to$ L-BFGS $1{,}59\to(\cos,\sin)$ $1{,}05\to$ monotonia $0{,}97$ (\ens{} $0{,}87$) $\to$ BC S--W $1{,}04$ (\ens{} $0{,}95$). (b) Salto: $302\to290\to264\to264\to257$ (ref.\ $255$). (c) Violação de monotonia: $0{,}33\to0{,}12\to0{,}12\to0{,}033\to0{,}030\%$ (\ens{} $0{,}012\%$).}
+\label{fig:ex4evol}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_perdas.pdf}
+\caption{\textbf{Perda por época} (semente 0, RMSE em $\kgm$). (a) Adam + cosseno, 6000 épocas: v1 e final, treino e teste. (b) $\approx550$ avaliações do L-BFGS do final: treino $0{,}37\to0{,}34$, teste $1{,}74\to1{,}17$. O pico inicial é a busca de linha.}
+\label{fig:ex4perdas}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{L-BFGS} é a maior melhoria isolada ($2{,}43\to1{,}59$; desvio $0{,}43\to0{,}10$): 300 pontos é o caso ideal de otimização determinística.
+  \item \textbf{$(\cos\Theta',\sin\Theta')$} é a maior melhoria física: densidades saturadas com erro $21\to5{,}7\kgm$, salto $290\to264$, RMSE $1{,}59\to1{,}05$.
+  \item \textbf{Monotonia} só na fase L-BFGS: quase não custa RMSE e corta violações $\approx4\times$. Durante todo o Adam ela piorava o ajuste ($3{,}6$).
+  \item \textbf{BC Span--Wagner:} sem ela (v2) o RMSE é igual ($0{,}87$ vs.\ $0{,}95$ no \ens, dentro do ruído) e o salto é $264$; com ela, $257$. O ganho é físico, não de RMSE. Também deu o melhor RMSE-CV ($1{,}51\pm0{,}43$ contra $2{,}16\pm1{,}15$).
+  \item \textbf{Tentativas descartadas pela CV:} $(R^\beta,\Theta')$, GELU, largura [64,64] (um \textit{fold} divergiu), peso maior perto do crítico.
+  \item \textbf{Arquitetura (estudo inicial):} 1 camada (16--64) não resolve a frente íngreme (RMSE $7$--$12$); 2--4 camadas de 32--64 dão $2$--$4$; ReLU em $(T,P)$ erra mais ($9{,}9$); em $(R,\Theta')$ a ativação pesa menos. Redes grandes em $(T,P)$ sobreajustam a partir de $\sim800$ épocas.
+\end{itemize}
+
+\subsection{\texorpdfstring{Comparação justa: usar $(R,\theta)$ ajudou?}{Comparação justa: usar (R, θ) ajudou?}}
+
+Todas as redes com o \emph{mesmo} protocolo final (Adam + cosseno $\to$ L-BFGS com monotonia, 5 sementes, \ens).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_comparacao_justa.pdf}
+\caption{\textbf{Mesmo protocolo, coordenadas diferentes.} (a) RMSE de teste: MLP$(T,P)$ $2{,}49$ (\ens{} $1{,}55$), H2 + $R^\beta$MLP$(t,p)$ $2{,}33$, v2 $0{,}98$, final $1{,}04$. (b) $R<0{,}4$: $0{,}97$ / $5{,}25$ / $1{,}08$ / $1{,}14$. (c) Salto: $3$ / $266$ / $264$ / $257$ (ref.\ $255$). (d) Erro de $\rho_l,\rho_v$ saturadas: $136$ / $13$ / $5{,}5$ / $2{,}05^*$ ($^*$treinado com S--W, não independente).}
+\label{fig:ex4justa}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Parte do ganho era do protocolo:} a MLP$(T,P)$ cai de $5{,}0$ (só Adam) para $2{,}5$ (\ens{} $1{,}55$).
+  \item \textbf{Ainda assim, $(R,\cos\Theta',\sin\Theta')$ vale $\approx2{,}5\times$ em RMSE} ($0{,}98$ vs.\ $2{,}49$) e reduz o desvio entre sementes $\approx8\times$.
+  \item \textbf{Perto do crítico ($R<0{,}4$, só 10 pontos) há empate.}
+  \item \textbf{O ganho decisivo é físico:} a MLP$(T,P)$ não tem salto ($3$ em vez de $255$), erra $\rho$ saturadas em $136\kgm$ e $\rho(T_c,P_c)$ em $\pm20$; o modelo polar dá $\rho(T_c,P_c)=\rho_c$ exato.
+  \item O esqueleto H2 com MLP cartesiana é pior ($2{,}33$): o essencial é a correção \emph{periódica} em $\Theta'$.
+\end{itemize}
+
+\subsection{Restrições físicas (princípios de PINN)}
+
+Cada variante muda uma coisa na fase L-BFGS (mesmo Adam, comparação pareada); escolha por CV só no treino.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_pinn.pdf}
+\caption{\textbf{13 estratégias físicas} em 4 grupos (monotonia | restrições na saturação | colocação e pesos | Gibbs). (a) RMSE; (b) violação de monotonia; (c) salto; (d) resíduo do diâmetro retilíneo $(\rho_l+\rho_v)/2$. Diâmetro: resíduo $3{,}3\to0{,}19$ ($\lambda_d=0{,}1$) e $0{,}057$ ($\lambda_d=1$); BC S--W: salto $257$; RAR: violação $0{,}013\%$ (\ens{} $0{,}006\%$); Wang/Kendall: RMSE $1{,}21$/$1{,}12$; Gibbs: RMSE $3{,}57$/$3{,}66$, violação $\approx1\%$, salto $281$/$274$.}
+\label{fig:ex4pinn}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Diâmetro retilíneo} (sem rótulos; só exige reta por $(T_c,\rho_c)$): melhor opção \emph{sem informação externa}; $\rho$ saturadas $5{,}5\to4{,}1$ (independente), mas o salto fica em $264$.
+  \item \textbf{BC Span--Wagner} ($\lambda_{bc}=0{,}1$): salto $257$; com $\lambda_{bc}=1$ o RMSE piora ($1{,}16$): S--W e CoolProp diferem em $\sim1\kgm$.
+  \item \textbf{RAR} (colocação adaptativa) reduz a violação à metade sem mudar o RMSE.
+  \item \textbf{Pesos adaptativos} (Wang \cite{wang}, Kendall \cite{kendall}) não ajudam: com penalidades de desigualdade que zeram, Wang leva $\lambda$ a $\sim10^3$--$10^4$.
+  \item \textbf{Gibbs} (rede aprende $g(T,P)$, $\rho=1/(\partial g/\partial P)$): treinável, mas pior. Com só dados de $\rho$, $g_l=g_v$ não restringe $\rho$; só valeria com dados calóricos.
+\end{itemize}
+
+\subsection{Ponto crítico e versão suavizada para o simulador}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_ponto_critico.pdf}
+\caption{\textbf{O ponto crítico é uma singularidade das coordenadas.} (a) Dispersão angular $\max\rho-\min\rho$ numa volta de raio $R$ (log-log; sem dados para $R<0{,}022$). MLP$(R,\Theta')$ pura: $\approx300\kgm$ mesmo em $R\to0$ (multivalorada no crítico); H2 com $\beta$ livre ($0{,}095$) mal decai; v1 e final $\propto R^{0{,}326}$; MLP$(T,P)$ $\propto R$ (contínua, mas com $\rho(T_c,P_c)$ errado). (b) Volta em $R=10^{-3}$.}
+\label{fig:ex4pc}
+\end{figure}
+
+\begin{itemize}
+  \item $\beta$ não é identificável com estes dados (ponto mais próximo em $R=0{,}022$; ajuste livre dá $0{,}1$--$0{,}15$). Fixar $\beta=0{,}326$ custa $0{,}1\kgm$ e dá o limite físico correto.
+  \item Expoente efetivo do salto ao longo da saturação no final: $0{,}318$.
+\end{itemize}
+
+\textbf{Suavização.} O salto é real, mas solvers (Newton, CFD) preferem $\rho$ contínua. Com $\psi$ o ângulo assinado a partir da saturação e cada ramo sendo o próprio modelo continuado através do corte,
+\begin{equation}
+\rho_s=S(\psi)\,\rho(R,2\pi+\psi)+\big[1-S(\psi)\big]\,\rho(R,\psi),\qquad S=\tfrac12\big[1-\tanh(\psi/\delta)\big],
+\end{equation}
+que é $\mathrm{C}^\infty$ por construção.
+\begin{itemize}
+  \item $\delta$ por critério: o maior que não altera nenhum ponto de treino em mais de $1\kgm$: $\delta=0{,}005$ rad (rampa de $\approx30$ mK em $7{,}2$ MPa; muda pontos de treino $\le0{,}76\kgm$; Fig.~\ref{fig:ex4salto}b).
+  \item $\delta=0{,}03$ já muda um ponto de treino em $82\kgm$ (há dados a $0{,}13$ K da saturação).
+  \item Para cálculo de equilíbrio de fases (\textit{flash}), usar a versão com salto e a equação de Wagner.
+\end{itemize}
+
+\subsection*{Análise crítica}
+\begin{itemize}
+  \item Só 10 pontos de teste com $R<0{,}4$: métricas locais são ruidosas.
+  \item A BC usa informação externa; a métrica de $\rho$ saturadas deixa de ser independente no final.
+  \item A banda do \ens{} mede incerteza de otimização, não erro contra os dados.
+  \item Extrapolação para fora de $[7,8]$ MPa $\times$ $[288,318]$ K não é confiável.
+\end{itemize}
+
+%=====================================================================
+\section{Discussão: impacto da arquitetura e lições}
+
+\begin{table}[htbp]
+\centering
+\caption{Efeito da arquitetura nos quatro problemas (estudos com Adam, média de sementes).}
+\label{tab:arq}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l*{4}{>{\raggedright\arraybackslash}p{3.15cm}}@{}}
+\toprule
+ & Ex.~1 ($x^3$) & Ex.~2 (\textit{peaks}) & Ex.~3 (Rastrigin) & Ex.~4 (CO$_2$) \\
+\midrule
+Largura & ajuda pouco ($1{,}40\to0{,}87$) & sem efeito acima de 32 & sem efeito & 32--64 bastam \\
+Profundidade & eixo mais eficaz ($0{,}25\to0{,}13$) & 1 camada pior & 1 camada pior & 1 camada não resolve a frente \\
+Ativação & SiLU (extrapola); ReLU/Tanh pior & Tanh/ReLU; SiLU pior & todas $\approx$ constante & ReLU pior em $(T,P)$ \\
+Faixa de RMSE & $0{,}13$--$5{,}2$ & $1{,}4$--$3{,}3$ & $14{,}6$--$21{,}4$ & $2$--$12$ \\
+Limitante & extrapolação & dados (20 pts) & dados (30 pts) & salto e ponto crítico \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Dados $\gg$ capacidade.} Nos Ex.~2 e 3, arquitetura muda o RMSE dentro do ruído; o número de pontos muda em ordens de grandeza ($1{,}55\to0{,}054$; $15{,}3\to0{,}30$). Mais neurônios só decoram melhor.
+  \item \textbf{Viés indutivo é o que generaliza.} Paridade (Ex.~1), ativação gaussiana (Ex.~2), \textit{features} periódicas (Ex.~3) e coordenadas $(R,\Theta')$ com correção periódica (Ex.~4) dão os maiores ganhos. É conhecimento do problema, e deve ser declarado.
+  \item \textbf{Restrição dura $>$ penalidade branda.} Ex.~3: separabilidade/simetria impostas na arquitetura ($3$--$4$) vs.\ penalizadas ($9$--$14$). Ex.~4: $R^\beta$ e $(\cos,\sin)$ garantem $\rho_c$ e o salto por construção.
+  \item \textbf{Otimização importa quando há sinal.} L-BFGS após Adam: grande ganho nos Ex.~1 e 4, nenhum nos Ex.~2--3, onde o treino já é $\approx0$.
+  \item \textbf{PINN não é mágica.} EDO/EDP forte = conhecer a função (Ex.~1: extrapolação $\to0$; só onde há colocação). Restrições fracas genéricas ajudam pouco ou pioram (Tikhonov $24{,}7$). Física útil no Ex.~4 é a que fixa o que os dados não veem (salto, diâmetro).
+  \item \textbf{Medir bem.} Uma semente pode enganar (Ex.~2 v1: $1{,}23$ numa semente, $1{,}65$ na média); CV com 20 pontos escolheu errado.
+\end{itemize}
+
+%=====================================================================
+\section{Conclusões}
+\begin{itemize}
+  \item \textbf{Ex.~1:} MLP genérica interpola bem, mas extrapola quase linear. Paridade imposta + L-BFGS + \ens: teste $0{,}014$, $[-6,6]$ $2{,}9$ (era $15{,}4$). EDO de Euler zera a extrapolação, mas é dar a resposta.
+  \item \textbf{Ex.~2:} limite = dados. Ativação gaussiana + \ens: malha $1{,}20$ (era $1{,}65$); com 100 pontos, $0{,}26$.
+  \item \textbf{Ex.~3:} com 30 pontos, nenhuma MLP genérica bate o chute constante. Conhecendo a forma (parábola + Fourier, $\omega$ por CV): $0{,}12$. Sem conhecer $f$, restrição dura de simetria: $3$--$4$.
+  \item \textbf{Ex.~4:} $(R,\Theta')$ transforma o salto em fronteira e o ponto crítico em limite $R^\beta$. Final: RMSE $0{,}95\kgm$ (\ens), salto $257$ (ref.\ $255$), $\rho(T_c,P_c)=\rho_c$ exato, violação $0{,}012\%$; versão $\mathrm{C}^\infty$ para simulador. Usar $(R,\theta)$ ajudou: $\approx2{,}5\times$ em RMSE no mesmo protocolo e, sobretudo, a física correta que a MLP$(T,P)$ não tem.
+\end{itemize}
+
+%=====================================================================
+\appendix
+\sloppy
+\section{Estrutura de pastas e como rodar}
+
+\begin{itemize}
+  \item \texttt{comum.py}: classes \texttt{ANN} (aula), \texttt{ANNv2} (cosseno, L-BFGS, simetria ímpar, \textit{features}, base), \texttt{ANNPinn} (resíduos por \textit{autograd}), \texttt{Ensemble}, ativações \texttt{Gauss} e \texttt{Sin}; \texttt{estilo.py}: estilo único das figuras.
+  \item \texttt{dados/CO2\_properties\_dataset.csv}: 400 pontos do CoolProp \cite{coolprop}.
+  \item \texttt{ex1/} \texttt{ex1\_cubica.py}, \texttt{ex2/} \texttt{ex2\_peaks.py}, \texttt{ex3/} \texttt{ex3\_rastrigin.py}: modelos finais. \texttt{exN/exN\_arquiteturas.py}: estudos (CSVs \texttt{resultados\_arquiteturas}, \texttt{\_melhorias}, \texttt{\_pinn}). Resumos em \texttt{exN/RESUMO.md}.
+  \item \texttt{ex4/ex4\_rede\_R\_theta.py}: modelos e estudos do Ex.~4; \texttt{ex4/ex4\_visualizacao.py}: visualização dos dados.
+  \item \texttt{figuras/figuras\_ex123.py}, \texttt{figuras/figuras\_ex4.py}: geram as figuras deste relatório em \texttt{figs/} (PDF + PNG), com cache em \texttt{figuras/cache/}; legendas em \texttt{figuras/LEGENDAS\_*.md}.
+  \item \texttt{relatorio/main.tex}: este relatório.
+\end{itemize}
+
+Comandos (na pasta \texttt{projeto1\_final/}):
+\begin{itemize}
+  \item Modelos finais: \texttt{python ex1/ex1\_cubica.py}, \texttt{python ex2/ex2\_peaks.py}, \texttt{python ex3/ex3\_rastrigin.py}, \texttt{python ex4/ex4\_rede\_R\_theta.py}.
+  \item Estudos: \texttt{python exN/exN\_arquiteturas.py} (arquitetura), \texttt{... melhorias} (tentativas genéricas e de forma), \texttt{... pinn} (restrições físicas), $N=1,2,3$; \texttt{python ex4/ex4\_rede\_R\_theta.py pinn} (física e comparação justa; $\approx25$ min de CPU).
+  \item Figuras: \texttt{python figuras/figuras\_ex123.py} e \texttt{python figuras/figuras\_ex4.py}.
+  \item Relatório: \texttt{pdflatex main.tex} duas vezes em \texttt{relatorio/}.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{span} R.~Span e W.~Wagner. A new equation of state for carbon dioxide covering the fluid region from the triple-point temperature to 1100 K at pressures up to 800 MPa. \textit{J. Phys. Chem. Ref. Data}, 25(6):1509--1596, 1996.
+\bibitem{raissi} M.~Raissi, P.~Perdikaris e G.~E.~Karniadakis. Physics-informed neural networks: a deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations. \textit{J. Comput. Phys.}, 378:686--707, 2019.
+\bibitem{wang} S.~Wang, Y.~Teng e P.~Perdikaris. Understanding and mitigating gradient flow pathologies in physics-informed neural networks. \textit{SIAM J. Sci. Comput.}, 43(5):A3055--A3081, 2021.
+\bibitem{kendall} A.~Kendall, Y.~Gal e R.~Cipolla. Multi-task learning using uncertainty to weigh losses for scene geometry and semantics. In \textit{Proc. IEEE CVPR}, pp.~7482--7491, 2018.
+\bibitem{coolprop} I.~H.~Bell, J.~Wronski, S.~Quoilin e V.~Lemort. Pure and pseudo-pure fluid thermophysical property evaluation and the open-source thermophysical property library CoolProp. \textit{Ind. Eng. Chem. Res.}, 53(6):2498--2508, 2014.
+\end{thebibliography}
+
+\end{document}

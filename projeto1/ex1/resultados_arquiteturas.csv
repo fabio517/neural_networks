@@ -1,0 +1,8 @@
+grupo,configuracao,ativacao,n_parametros,rmse_treino_media,rmse_treino_desvio,rmse_teste_media,rmse_teste_desvio,rmse_plot_media,rmse_plot_desvio
+largura,[8],SiLU,25,5.807241,4.306804,5.211261,3.531079,38.285424,15.830996
+largura;profundidade,[32],SiLU,97,0.87038,0.48805,1.403057,0.483447,25.468268,1.496247
+largura,[128],SiLU,385,0.436842,0.028607,0.868791,0.031496,20.092561,0.459236
+profundidade;ativacao,"[32, 32]",SiLU,1153,0.139528,0.067486,0.249926,0.107051,17.116796,2.47552
+profundidade,"[32, 32, 32]",SiLU,2209,0.085291,0.0096,0.134016,0.016302,13.494227,1.344931
+ativacao,"[32, 32] ReLU",ReLU,1153,0.20579,0.104583,1.164084,0.458013,35.324489,1.800786
+ativacao,"[32, 32] Tanh",Tanh,1153,0.092535,0.042377,0.212334,0.033681,33.514082,1.400797

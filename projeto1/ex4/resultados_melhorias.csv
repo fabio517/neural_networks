@@ -1,0 +1,14 @@
+avaliacao,estrategia,n,rmse_treino_media,rmse_treino_desvio,rmse_teste_media,rmse_teste_desvio,erro_max_teste_media,erro_max_teste_desvio,rmse_teste_R_menor_0p4_media,rmse_teste_R_menor_0p4_desvio,pct_viola_monotonia_malha_fina_media,pct_viola_monotonia_malha_fina_desvio,erro_rho_saturadas_SW_media,erro_rho_saturadas_SW_desvio,salto_na_sat_7p2MPa_media,salto_na_sat_7p2MPa_desvio,tempo_treino_s_media,tempo_treino_s_desvio,escolhida_pela_cv
+teste (5 sementes),v1 (Adam+cosseno),5,1.056,0.38,2.433,0.4327,14.21,1.212,2.685,0.9416,0.3344,0.07318,26.58,1.513,302.5,3.933,7.598,0.7968,
+teste (5 sementes),+ L-BFGS,5,0.4426,0.1207,1.591,0.1016,13.21,0.1597,1.525,0.4063,0.1182,0.07468,21.45,2.583,289.5,4.864,8.948,1.034,
+teste (5 sementes),"+ entradas (R,cosΘ',sinΘ')",5,0.1399,0.03587,1.055,0.1291,6.717,1.025,1.095,0.4595,0.1259,0.118,5.722,1.617,264.4,1.128,8.793,0.3856,
+teste (5 sementes),v2: + CV → cs + monotonia λ=1,5,0.1914,0.06322,0.972,0.1082,6.189,0.9519,1.051,0.5313,0.03156,0.02862,5.432,0.8101,264.1,0.7426,13.2,1.303,
+teste (ensemble das 5 redes v2),v2: ensemble 5× (final),1,0.1227,,0.868,,6.189,,1.005,,0.01384,,5.082,,264.1,,,,
+CV 5-fold no treino (rmse_teste = RMSE de validação),"(R,Θ')",5,,,3.147,2.339,,,5.953,6.913,0.3295,0.2798,22.05,3.129,,,7.98,0.7332,False
+CV 5-fold no treino (rmse_teste = RMSE de validação),"(R^β,Θ')",5,,,2.434,1.21,,,3.14,2.991,0.2441,0.2203,25.83,3.908,,,8.447,0.3496,False
+CV 5-fold no treino (rmse_teste = RMSE de validação),"(R,cosΘ',sinΘ')",5,,,2.376,1.167,,,4.728,3.606,0.1243,0.1642,8.698,7.373,,,8.745,0.554,False
+CV 5-fold no treino (rmse_teste = RMSE de validação),cs + GELU,5,,,2.302,1.176,,,2.617,1.462,0.19,0.1337,6.797,2.487,,,9.358,0.4679,False
+CV 5-fold no treino (rmse_teste = RMSE de validação),"cs + [64,64]",5,,,5.309,6.628,,,3.745,2.322,0.2391,0.2198,16.6,21.45,,,10.76,0.5479,False
+CV 5-fold no treino (rmse_teste = RMSE de validação),cs + peso crítico,5,,,2.153,0.9135,,,3.795,3.239,0.1685,0.2058,9.352,5.421,,,8.077,0.8245,False
+CV 5-fold no treino (rmse_teste = RMSE de validação),cs + monotonia λ=0.1,5,,,2.158,1.115,,,3.996,3.442,0.02193,0.02799,8.157,5.528,,,11.55,0.5338,False
+CV 5-fold no treino (rmse_teste = RMSE de validação),cs + monotonia λ=1,5,,,2.19,1.131,,,4.04,3.459,0.02016,0.02357,8.226,5.517,,,11.85,0.7382,True

@@ -1,0 +1,12 @@
+estrategia,grupo,residuos,lambda_cv,n_rep,unidade,rmse_teste_media,rmse_teste_desvio,rmse_malha_media,rmse_malha_desvio
+v1 genérica: Tanh 64x2 cos+LBFGS,ref,-,0,5,rede,16.29,0.93891,16.039,0.80142
+v2: parábola+Fourier (rede única),ref,-,0,5,rede,0.21676,0.050562,0.23373,0.081544
+v2 final: parábola+Fourier + ens. 5,ref,-,0,3,ensemble,0.14855,0.037405,0.15863,0.04347
+fraca: separabilidade ∂²y/∂x1∂x2 = 0,fraca,sep,100,5,rede,15.531,4.2252,14.148,2.8893
+fraca: paridade+troca brandas,fraca,par_troca,1,5,rede,11.107,2.291,10.496,1.2374
+fraca: separabilidade + paridade/troca,fraca,sep+par_troca,1,5,rede,9.7562,1.4228,9.1616,0.87681
+dura: par + troca x1<->x2 (arquitetura),estrutural,-,0,5,rede,3.3676,1.6346,3.357,1.5636
+dura: aditiva f(x1)+f(x2) (arquitetura),estrutural,-,0,5,rede,6.3533,0.31841,6.6414,0.36791
+dura: aditiva com f par,estrutural,-,0,5,rede,3.87,0.38007,4.0389,0.43027
+forte: EDP Δy + π²y = 4 + π²|x|²,forte,helm,0.01,5,rede,11.046,1.4805,10.725,0.42652
+forte: EDP + par/troca duras,forte,helm,0.01,5,rede,0.38946,0.35308,0.57347,0.43107

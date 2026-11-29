@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+projeto1/figuras/cache/
+.ipynb_checkpoints/

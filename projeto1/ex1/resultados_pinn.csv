@@ -1,0 +1,11 @@
+estrategia,grupo,residuos,lambda_cv,n_rep,unidade,rmse_teste_media,rmse_teste_desvio,rmse_plot_media,rmse_plot_desvio,rmse_extrap_media,rmse_extrap_desvio
+v1 genérica: cos+LBFGS 32x3 (sem simetria),ref,-,0,5,rede,0.022789,0.010573,6.2246,2.3633,10.76,4.0852
+v2: ímpar + L-BFGS (rede única),ref,-,0,5,rede,0.01291,0.0066331,2.6748,0.72986,4.6243,1.2618
+v2 final: ímpar + ensemble 5,ref,-,0,3,ensemble,0.014053,0.0033824,2.8737,0.22626,4.9681,0.39115
+"fraca: y'' (curvatura, Tikhonov)",fraca,curv,0.01,5,rede,0.79036,0.012035,24.695,0.21091,42.672,0.36379
+fraca: y'''' = 0 (grau polinomial <= 3),fraca,d4,0.01,5,rede,0.0096122,0.012232,0.21055,0.16273,0.36327,0.2802
+forte: y''' = 6,forte,d3,100,5,rede,9.7719e-05,4.1526e-05,0.00021965,0.00013921,0.00033259,0.00024553
+forte: Euler x y' - 3y = 0,forte,euler,1,5,rede,0.0046963,0.0024729,0.0067506,0.0026637,0.0068472,0.0021806
+"forte: Euler, colocação só em [-4,4]",forte,euler,1,5,rede,0.0028303,0.0020238,1.4815,0.67421,2.5613,1.1656
+forte: Euler + y''' = 6,forte,euler+d3,1,5,rede,0.0021027,0.0012121,0.003661,0.0023405,0.0050132,0.003543
+forte: Euler + ímpar,forte,euler,0.01,5,rede,0.0044571,0.0022284,0.01169,0.0078156,0.019298,0.013366

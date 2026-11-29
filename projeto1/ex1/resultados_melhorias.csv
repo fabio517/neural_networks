@@ -1,0 +1,12 @@
+estrategia,grupo,n_rep,unidade,rmse_teste_media,rmse_teste_desvio,rmse_plot_media,rmse_plot_desvio,rmse_extrap_media,rmse_extrap_desvio
+"v1 (Adam 1e-3, 5000 ep)",base,5,rede,0.10301,0.022957,15.41,1.2519,26.633,2.1607
+lr cosseno,generica,5,rede,0.19495,0.054665,16.532,1.2119,28.571,2.0931
+cosseno + L-BFGS,generica,5,rede,0.02962,0.023598,6.6668,3.0209,11.524,5.2208
+cos+LBFGS + weight decay 1e-3,generica,5,rede,0.057708,0.031656,7.6701,3.9593,13.258,6.8428
+"cos+LBFGS, 10000 ep",generica,5,rede,0.047654,0.027637,10.068,3.176,17.404,5.4885
+cos+LBFGS + CV (LOO),generica,5,rede,0.022789,0.010573,6.2246,2.3633,10.76,4.0852
+ensemble 5 (cos+LBFGS),generica,3,ensemble,0.03231,0.011581,7.589,2.1026,13.118,3.6341
+ensemble 5 + CV (LOO),generica,3,ensemble,0.032211,0.0092742,6.92,0.91841,11.962,1.5868
+simetria impar,conhecimento,5,rede,0.036132,0.066064,3.0391,4.0808,5.254,7.0547
+simetria impar + CV (LOO),conhecimento,5,rede,0.01291,0.0066331,2.6748,0.72986,4.6243,1.2618
+impar + CV + ensemble 5 (v2),conhecimento,3,ensemble,0.014053,0.0033824,2.8737,0.22626,4.9681,0.39115
