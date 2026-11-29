@@ -97,6 +97,13 @@ y(x)=g(x)-g(-x),\qquad g=\mathrm{MLP}_{[32,32,32],\,\mathrm{SiLU}},
 
 \begin{figure}[htbp]
 \centering
+\includegraphics[width=\linewidth]{ex1_rede.pdf}
+\caption{Rede do Ex.~1: a mesma MLP $g$ (3 camadas de 32, SiLU) avaliada em $x$ e $-x$; a saída $g(x)-g(-x)$ é ímpar por construção.}
+\label{fig:ex1rede}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
 \includegraphics[width=\linewidth]{ex1_ajuste.pdf}
 \caption{\textbf{A simetria ímpar faz a rede acompanhar $x^3$ fora dos dados.} (a) Verdadeira, primeira tentativa (v1, cinza) e final (azul, média $\pm2\sigma$ do \ens); extrapolação $|x|>4$ sombreada. (b) Erro absoluto (log). RMSE em $[-6,6]$: $15{,}3\to2{,}67$; só na extrapolação: $26{,}4\to4{,}62$. A v1 extrapola quase como reta. A banda do \ens{} é estreita e \emph{não cobre} o erro de extrapolação: as redes erram juntas.}
 \label{fig:ex1ajuste}
@@ -152,6 +159,13 @@ y(x)=g(x)-g(-x),\qquad g=\mathrm{MLP}_{[32,32,32],\,\mathrm{SiLU}},
 \textbf{Enunciado:} \textit{peaks} em $[-3,3]^2$, 20 pontos de treino e 10 de teste.
 
 \textbf{Modelo final:} \ens{} de 5 MLPs $2\to[32,32]\to1$ com ativação gaussiana $\phi(z)=e^{-z^2}$ (1185 parâmetros cada), \textit{weight decay} $10^{-4}$, Adam ($3\times10^{-3}$, cosseno, 3000 épocas) + L-BFGS (300). A ativação gaussiana usa conhecimento da forma: \textit{peaks} é soma de gaussianas vezes polinômios.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex2_rede.pdf}
+\caption{Rede do Ex.~2: 2 entradas, 2 camadas de 32 com ativação gaussiana, saída linear.}
+\label{fig:ex2rede}
+\end{figure}
 
 \begin{figure}[htbp]
 \centering
@@ -232,6 +246,13 @@ y=x_1^2+x_2^2+\mathrm{MLP}_{[16,16],\tanh}\big(\sin\omega x_1,\cos\omega x_1,\si
 $\omega$ escolhido por CV no treino entre $\{0{,}5\pi,\dots,2\pi\}$ (deu $\omega=\pi$; erro de validação $0{,}21$ contra $>4{,}7$), \ens{} de 5 redes. \textbf{A parábola e a família seno/cosseno são conhecimento prévio}: a rede só combina 4 \textit{features}; é quase um ajuste paramétrico.
 
 Referências na malha: chute constante (média) $15{,}2$; só a parábola $10{,}05$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex3_rede.pdf}
+\caption{Rede do Ex.~3: \textit{features} fixas seno/cosseno ($\omega=\pi$), MLP $[16,16]$ tanh e soma da parábola $x_1^2+x_2^2$.}
+\label{fig:ex3rede}
+\end{figure}
 
 \begin{figure}[htbp]
 \centering
@@ -409,6 +430,13 @@ v1: H2 + $R^\beta$MLP$(R,\Theta')$ & 1194 & $2{,}27$ & $301$ \\
 \end{table}
 
 \subsection{Resultados e evolução das tentativas}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{ex4_rede.pdf}
+\caption{Rede do Ex.~4: $(T,P)\to(R,\cos\Theta',\sin\Theta')\to$ MLP $[32,32]$ tanh, somada à hélice $\rho_{H2}$ com fator $R^\beta$. Perda = dados + resíduos físicos (monotonia por \textit{autograd} e saturação de Span--Wagner).}
+\label{fig:ex4rede}
+\end{figure}
 
 \begin{figure}[htbp]
 \centering
