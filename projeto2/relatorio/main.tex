@@ -1,0 +1,336 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage[section]{placeins}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\contentsname}{Sumário}
+\renewcommand{\refname}{Referências}
+\renewcommand{\abstractname}{Resumo}
+\captionsetup{font=small,labelfont=bf}
+\captionsetup[sub]{font=small}
+\graphicspath{{../figs/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+
+\newcommand{\Mv}{M^{*}}
+\newcommand{\Mh}{\hat M}
+
+\title{Projeto 2 -- Estimação de parâmetro na equação de Buckley--Leverett com PINNs\\[4pt]
+\large IC907/CV970 -- Inteligência Artificial Aplicada a Problemas de Engenharia\\
+\large Unicamp, 2º semestre de 2026}
+\author{Fabio Martins}
+\date{Entrega: 1º de dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Uma rede neural informada pela física (PINN) em PyTorch estima a razão de viscosidades $M=\mu_w/\mu_o$ (valor verdadeiro $\Mv=0{,}5$) da equação de Buckley--Leverett, a partir de observações ruidosas de saturação geradas por um solver de volumes finitos (problema não-linear, com choque). Caso base (200 observações, $\sigma=0{,}01$): erro relativo de 2--4\,\% em $M$. A PINN falha com ruído $\sigma\ge0{,}05$ (26--63\,\%), com apenas 50 observações (20\,\%) e com a forma hiperbólica pura sem tratamento do choque (27\,\%); a ponderação do resíduo por $1/(1+\lambda|S_x|)$ corrige este último caso (3,5\,\%). Arquitetura, ativação, nº de pontos de colocação e peso da física pouco importam (1,5--4\,\%). Mínimos quadrados sobre o próprio solver acertam $<1\,\%$ em 0,1\,s, cerca de 500$\times$ mais rápido.
+\end{abstract}
+
+{\setcounter{tocdepth}{1}\tableofcontents}
+
+%=====================================================================
+\section{Introdução}
+
+\textbf{Problema.} Injeção de água em meio poroso 1D (Buckley \& Leverett, 1942). Sem gravidade e capilaridade:
+\begin{equation}
+  S_t + f(S;M)_x = 0,\qquad f(S;M)=\frac{S^2}{S^2+M(1-S)^2},\qquad x\in[0,1],\ t\in[0;\,0{,}6],
+  \label{eq:bl}
+\end{equation}
+com $S(x,0)=0$ e $S(0,t)=1$. \textbf{Objetivo:} recuperar $M$ a partir de dados $S(x_i,t_i)$ com ruído.
+
+O fluxo em ``S'' gera uma solução com leque de rarefação seguido de um choque. A saturação da frente vem da tangente de Welge (1952), $f(S^*)/S^* = f'(S^*)$, que para o fluxo acima dá
+\begin{equation}
+  S^* = \sqrt{\frac{M}{1+M}}\qquad(\Mv=0{,}5\Rightarrow S^*=0{,}577).
+  \label{eq:welge}
+\end{equation}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p2_fluxo_welge.pdf}
+  \caption{Física do problema. (a) Fluxo fracionário para $M=0{,}5$ e tangente de Welge na origem, que toca $f$ em $S^*=0{,}577$. (b) Velocidade característica $f'(S)$: o choque anda a $f(S^*)/S^*=1{,}37$; saturações $S>S^*$ formam o leque de rarefação. (c) Sensibilidade a $M$: $M$ maior desloca o fluxo para a direita e sobe $S^*$ (pontos). É esta sensibilidade que torna $M$ identificável pelos dados.}
+  \label{fig:welge}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{p2_fluxograma.pdf}
+  \caption{Fluxo do estudo. Escolhe-se $\Mv=0{,}5$, gera-se o campo (solver analítico ou numérico), amostram-se observações com ruído $\sigma$ e a PINN, com $M$ treinável, devolve $\Mh_{\text{PINN}}$. Como comparação, um ajuste híbrido (mínimos quadrados sobre o solver) devolve $\Mh_{\text{híbrido}}$. Métrica: erro relativo $|\Mh-\Mv|/\Mv$.}
+  \label{fig:fluxograma}
+\end{figure}
+
+%=====================================================================
+\section{Método}
+
+\subsection{Dados: solução analítica e numérica}
+\begin{itemize}
+  \item \textbf{Analítica:} método das características, $x=f'(S)\,t$ no leque ($S^*\le S\le1$) e choque em $x=f(S^*)t/S^*$.
+  \item \textbf{Numérica:} volumes finitos de 1ª ordem (Godunov, que é \textit{upwind} pois $f'\ge0$), $n_x=400$ células, 101 instantes de saída, passo CFL $=0{,}9$:
+  \begin{equation}
+    S_i^{n+1} = S_i^{n} - \frac{\Delta t}{\Delta x}\Big[f(S_i^{n}) - f(S_{i-1}^{n})\Big],\qquad
+    S_0^{n}\equiv1,\qquad \Delta t = 0{,}9\,\frac{\Delta x}{\max_S f'(S)}.
+    \label{eq:upwind}
+  \end{equation}
+  \item \textbf{Observações:} $N_{obs}=200$ pontos sorteados na malha ($t>0$), com ruído gaussiano $\mathcal N(0,\sigma^2)$. Caso base: dados numéricos, $\sigma=0{,}01$.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{p2_solucao.pdf}
+  \caption{Solução de referência para $\Mv=0{,}5$. (a)~analítica e (b)~numérica no plano $(x,t)$. (c)~A diferença só aparece na linha do choque (difusão numérica do esquema de 1ª ordem). (d)~Perfis em três instantes: leque de rarefação seguido de salto em $S^*=0{,}58$; as curvas numéricas (tracejadas) quase coincidem com as analíticas. (e)~Características $x=f'(S)t$ convergindo no choque (laranja).}
+  \label{fig:solucao}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.85\textwidth}
+    \includegraphics[width=\textwidth]{p2_malha_amostragem.pdf}
+    \caption{Pontos usados no treino.}
+  \end{subfigure}\\[4pt]
+  \begin{subfigure}{\textwidth}
+    \includegraphics[width=\textwidth]{p2_ruido.pdf}
+    \caption{Níveis de ruído em $t=0{,}3$.}
+  \end{subfigure}
+  \caption{(a)~Domínio de treino: 2000 pontos de colocação (resíduo da EDP), 200 observações, pontos de condição inicial ($t=0$) e de contorno ($x=0$); a frente de choque (tracejado) cruza o domínio na diagonal. (b)~Dados amostrados contra a solução analítica para $\sigma\in\{0;\,0{,}01;\,0{,}05;\,0{,}1\}$: com $\sigma=0{,}1$ o ruído já é comparável ao patamar do leque.}
+  \label{fig:dados}
+\end{figure}
+
+\subsection{A rede}
+Rede \textit{feed-forward} (MLP) totalmente conectada; cada neurônio aplica $y=\sigma(\sum_i w_i a_i + b)$ (Fig.~\ref{fig:neuronio}). Entradas $(x,t)$ normalizadas para $[-1,1]$, 4 camadas ocultas $\times$ 32 neurônios, $\tanh$, inicialização Xavier, saída sigmoide (garante $0\le S\le1$). O parâmetro físico entra como $\log M$ treinável ($M_0=1{,}0$, longe de $\Mv$). As derivadas $S_t$, $S_x$, $S_{xx}$ vêm de diferenciação automática (Fig.~\ref{fig:pinn}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p2_neuronio.pdf}
+  \caption{(a)~Neurônio artificial. (b)~Ativações testadas. (c)~Segunda derivada de cada ativação: a ReLU tem $\sigma''=0$, logo uma rede ReLU produz $S_{xx}=0$ em quase todo ponto. A expectativa era que a ReLU falhasse; a Seção~\ref{sec:sens} mostra que não falhou.}
+  \label{fig:neuronio}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p2_arquitetura_pinn.pdf}
+  \caption{\textbf{Arquitetura da PINN inversa.} A MLP mapeia $(x,t)\mapsto S(x,t;\theta)$. O \textit{autograd} fornece $S_t,S_x,S_{xx}$, que, com o parâmetro treinável $M$, formam o resíduo $r$ da EDP. A perda soma o desajuste aos dados, à física, à CI e à CC. Um único Adam atualiza pesos $\theta$ e $M$ juntos (seta vermelha): $M$ só recebe gradiente pelo termo de física.}
+  \label{fig:pinn}
+\end{figure}
+
+\subsection{Função perda}
+Resíduo com viscosidade artificial $\varepsilon$ e ponderação do choque:
+\begin{equation}
+  r = \frac{S_t + f'(S;M)\,S_x - \varepsilon\,S_{xx}}{1+\lambda\,|S_x|},\qquad \varepsilon=0{,}0025,\ \lambda=10,
+  \label{eq:residuo}
+\end{equation}
+com o peso $1/(1+\lambda|S_x|)$ fora do grafo de gradientes. Ele reduz a influência dos pontos sobre o choque, onde a forma forte da EDP não vale. A perda total é
+\begin{equation}
+  \mathcal L(\theta,M) = w_d\,\mathcal L_{\text{dados}} + w_r\,\mathcal L_{\text{física}} + w_{ic}\,\mathcal L_{\text{CI}} + w_{bc}\,\mathcal L_{\text{CC}},\qquad
+  \mathcal L_{\text{física}} = \frac1{N_r}\sum_{j=1}^{N_r} r_j^2,
+  \label{eq:perda}
+\end{equation}
+cada termo um EQM, com $w_d=100$, $w_r=w_{ic}=w_{bc}=1$.
+
+\subsection{Treino}
+\begin{itemize}
+  \item 1500 épocas de \textbf{aquecimento} só com dados/CI/CC ($M$ congelado): a rede aprende o campo antes de a física puxar $M$.
+  \item Adam, lr $10^{-3}$ com decaimento exponencial até $10^{-4}$; lr de $\log M$: $3\times10^{-3}$; 6000 épocas, \textit{batch} completo.
+  \item 2000 pontos de colocação em $t\ge0{,}05$ (evita o canto singular $(0,0)$), reamostrados a cada 200 épocas.
+\end{itemize}
+A calibração deste desenho partiu de um desenho inicial ($w_d=1$, $\varepsilon=0{,}005$) que dava $\Mh=0{,}12$: a rede abandonava os dados. Aumentar $w_d$ e o aquecimento levou a 0,58; decaimento do lr, colocação em $t\ge0{,}05$ e $\lambda=10$ levaram a 0,522 (README, semente 0).
+
+%=====================================================================
+\section{Experimentos}
+Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 observações, 4$\times$32, $\tanh$, $\varepsilon=0{,}0025$, $\lambda=10$). Modo \texttt{--rapido}: 6000 épocas, 2 sementes (3 no estudo de ruído); média $\pm$ desvio do erro relativo em $M$.
+
+\begin{itemize}
+  \item \textbf{Ruído:} $\sigma\in\{0;\,0{,}01;\,0{,}05;\,0{,}1\}$, dados numéricos e analíticos; comparação com mínimos quadrados + solver.
+  \item \textbf{Choque:} $\varepsilon\in\{0;\,0{,}001;\,0{,}0025;\,0{,}005;\,0{,}01\}$ $\times$ $\lambda\in\{0,10\}$.
+  \item \textbf{Rede:} arquitetura (2$\times$16, 4$\times$32, 6$\times$64) e ativação ($\tanh$, $\sin$, SiLU, ReLU).
+  \item \textbf{Treino/dados:} nº de pontos de colocação (500, 2000, 8000), observações (50, 200, 1000), peso da física
+    $w_r\in\{0{,}01;\,0{,}1;\,1;\,10\}$.
+\end{itemize}
+
+%=====================================================================
+\section{Resultados}
+
+\subsection{Caso base}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{p2_evolucao_M.pdf}
+    \caption{$\Mh$ por época (semente 0).}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{p2_perdas.pdf}
+    \caption{Termos da perda, $\sigma=0{,}01$.}
+  \end{subfigure}
+  \caption{Dinâmica do treino. (a)~$M$ fica em $M_0=1$ durante o aquecimento (faixa bege) e, liberado, cai rapidamente para perto de $\Mv=0{,}5$ com $\sigma\le0{,}01$. Com $\sigma=0{,}05$ oscila entre 0,53 e 0,63; com $\sigma=0{,}1$ sobe para 0,9--1,2 e não converge. (b)~O EQM dos dados cai até $\approx10^{-4}=\sigma^2$ (ajuste no nível do ruído). O resíduo oscila a cada reamostragem dos pontos de colocação. A CI piora depois do aquecimento: a física disputa com ela perto do canto $(0,0)$.}
+  \label{fig:treino}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p2_superficie.pdf}
+  \caption{Campo do caso base (dados numéricos, $\sigma=0{,}01$, semente 0). Esquerda: solução numérica com as 200 observações (pontos). Centro: campo da PINN. Direita: erro absoluto, pequeno em todo o domínio exceto numa faixa estreita sobre o choque, que a rede suaviza.}
+  \label{fig:superficie}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p2_perfis.pdf}
+  \caption{Perfis em $t=0{,}15$, $0{,}35$ e $0{,}55$ (caso base). A PINN (azul) segue o leque e coloca o choque na posição certa; analítica (tracejado) e numérica (laranja) quase se sobrepõem. Pontos: observações a menos de $0{,}03$ do instante mostrado.}
+  \label{fig:perfis}
+\end{figure}
+
+\subsection{Ruído e comparação com mínimos quadrados}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p2_ruido_erroM.pdf}
+  \caption{Esquerda: erro em $M$ (escala log) contra $\sigma$, 3 sementes. A PINN fica em 3--5\,\% para $\sigma\le0{,}01$ e salta para 25--63\,\% com $\sigma\ge0{,}05$. Mínimos quadrados + solver (dados numéricos) ficam, em média, abaixo de 1\,\% em todos os níveis. Direita: tempo por estimativa, cerca de 50\,s para a PINN e 0,1\,s para o ajuste híbrido (escala log).}
+  \label{fig:ruido}
+\end{figure}
+
+\subsection{Choque: viscosidade artificial e ponderação}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{p2_eps.pdf}
+  \caption{Erro em $M$ contra $\varepsilon$, sem (cinza) e com (azul) ponderação do choque. Sem ponderação, $\varepsilon=0$ e $0{,}001$ falham (27 e 40\,\%). Com $\lambda=10$ o erro cai para 2--4\,\% até $\varepsilon=0{,}0025$. Com $\varepsilon\ge0{,}005$ a viscosidade artificial distorce a física e enviesa $M$ para cima nos dois casos (22\,\% com $\varepsilon=0{,}01$).}
+  \label{fig:eps}
+\end{figure}
+
+\subsection{Sensibilidade da rede, do treino e dos dados}\label{sec:sens}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{p2_arq.pdf}\caption{}\end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{p2_ativ.pdf}\caption{}\end{subfigure}\\[2pt]
+  \begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{p2_coloc.pdf}\caption{}\end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{p2_peso.pdf}\caption{}\end{subfigure}
+  \caption{Fatores que pouco importam (barras: média; pontos: sementes; escala log). (a)~Arquitetura: 2,4--3,6\,\%; a rede 6$\times$64 custa 3,7$\times$ mais tempo sem ganho. (b)~Ativação: 1,6--3,0\,\%; a ReLU não falhou. (c)~Pontos de colocação: 2,4--4,1\,\%. (d)~Peso da física $w_r$ de 0,01 a 10: 2,2--3,2\,\%. Em todos, a diferença entre as duas sementes é maior que a diferença entre as opções.}
+  \label{fig:sens}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\textwidth]{p2_obs.pdf}
+  \caption{Número de observações. Com 50 pontos as duas sementes erram $\approx20$\,\% (falha); com 200, 2,4\,\%; com 1000, 5,7\,\%, que não melhora sobre 200 (com 2 sementes, dentro da dispersão).}
+  \label{fig:obs}
+\end{figure}
+
+\subsection{Resumo}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Erro relativo em $M$ (média $\pm$ desvio entre sementes) e tempo médio por treino. $n$: nº de sementes. Base: dados numéricos, $\sigma=0{,}01$, 200 obs., 4$\times$32, $\tanh$, $\varepsilon=0{,}0025$, $\lambda=10$.}
+  \label{tab:resumo}
+  \begin{tabular}{llrrr}
+    \toprule
+    estudo & configuração & erro em $M$ (\%) & tempo (s) & $n$ \\
+    \midrule
+    ruído (numérica) & $\sigma=0$ / $0{,}01$ & $2{,}9\pm1{,}0$ / $4{,}2\pm3{,}8$ & 48 / 49 & 3 \\
+                     & $\sigma=0{,}05$ / $0{,}1$ & $26\pm11$ / $63\pm51$ & 49 / 50 & 3 \\
+    ruído (analítica) & $\sigma=0$ / $0{,}01$ & $5{,}2\pm2{,}4$ / $4{,}7\pm4{,}3$ & 50 / 50 & 3 \\
+                      & $\sigma=0{,}05$ / $0{,}1$ & $25\pm14$ / $30\pm45$ & 50 / 50 & 3 \\
+    mín. quadrados + solver & dados numéricos, todos $\sigma$ & $<1$ (média) & 0,1 & 3 \\
+                            & dados analíticos & $\approx4$ & 0,1 & 3 \\
+    \midrule
+    choque & $\varepsilon=0$, $\lambda=0$ / $\lambda=10$ & $26{,}9\pm11{,}2$ / $3{,}5\pm4{,}5$ & 27 / 27 & 2 \\
+           & $\varepsilon=0{,}0025$, $\lambda=0$ / $\lambda=10$ & $7{,}0\pm0{,}2$ / $2{,}4\pm2{,}9$ & 49 / 50 & 2 \\
+           & $\varepsilon=0{,}01$, $\lambda=0$ / $\lambda=10$ & $23{,}4\pm4{,}6$ / $22{,}1\pm6{,}8$ & 48 / 51 & 2 \\
+    \midrule
+    arquitetura & 2$\times$16 / 4$\times$32 / 6$\times$64 & 2,8 / 2,4 / 3,6 & 23 / 48 / 175 & 2 \\
+    ativação & $\tanh$ / $\sin$ / SiLU / ReLU & 2,4 / 2,6 / 3,0 / 1,6 & 47 / 56 / 101 / 50 & 2 \\
+    colocação & 500 / 2000 / 8000 & 4,0 / 2,4 / 4,1 & 28 / 50 / 196 & 2 \\
+    peso $w_r$ & 0,01 / 0,1 / 1 / 10 & 2,3 / 2,2 / 2,4 / 3,2 & 48--50 & 2 \\
+    observações & 50 / 200 / 1000 & $19{,}9$ / $2{,}4$ / $5{,}7$ & 49 / 49 / 50 & 2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Discussão}
+
+\textbf{Sucessos}
+\begin{itemize}
+  \item Com $\sigma\le0{,}01$ e 200 observações a PINN recupera $M$ com 3--4\,\% de erro, partindo de $M_0=1$ (Figs.~\ref{fig:treino}, \ref{fig:ruido}). O campo e a posição do choque também saem corretos (Figs.~\ref{fig:superficie}, \ref{fig:perfis}).
+  \item A forma hiperbólica pura ($\varepsilon=0$) falha sem tratamento do choque, como relatado por Fuks \& Tchelepi (2020). A ponderação $1/(1+\lambda|S_x|)$ resolve: $27\to3{,}5\,\%$ (Fig.~\ref{fig:eps}).
+  \item O resultado é robusto a arquitetura, ativação, colocação e $w_r$ (Fig.~\ref{fig:sens}).
+  \item Os dados vêm de um solver numérico e o problema é não-linear, com choque: é o cenário que o enunciado valoriza com nota extra.
+\end{itemize}
+
+\textbf{Falhas}
+\begin{itemize}
+  \item Ruído $\sigma\ge0{,}05$: erro de 26--63\,\%, com $M$ oscilando sem convergir (Fig.~\ref{fig:treino}a). O ruído passa a ser comparável ao patamar do leque (Fig.~\ref{fig:dados}b).
+  \item 50 observações não bastam (20\,\%).
+  \item $\varepsilon$ grande enviesa $M$ (22--23\,\% com $\varepsilon=0{,}01$): a EDP regularizada já não é a equação dos dados.
+\end{itemize}
+
+\textbf{Resultado inesperado: a ReLU.} Esperava-se falha, pois $S_{xx}\equiv0$ (Fig.~\ref{fig:neuronio}c). Não houve: com $\varepsilon$ pequeno e o resíduo ponderado, o termo $\varepsilon S_{xx}$ pesa pouco, e $M$ é determinado por $S_t+f'S_x$, que só precisa de derivadas primeiras.
+
+\textbf{PINN contra mínimos quadrados.} O ajuste do solver aos dados acerta $<1\,\%$ em $\approx0{,}1$\,s, cerca de 500$\times$ mais rápido que a PINN ($\approx50$\,s). Com dados numéricos, porém, ele comete o ``crime inverso'': usa o mesmo solver que gerou os dados. Com dados analíticos (erro de modelo do solver) erra $\approx4$\,\%, o mesmo patamar da PINN. A vantagem da PINN é não precisar de um solver nem de malha; o custo é o tempo de treino.
+
+\textbf{Limitações}
+\begin{itemize}
+  \item Só 2--3 sementes por configuração (modo \texttt{--rapido}): os desvios são grandes, e várias diferenças entre opções (Fig.~\ref{fig:sens}, Tab.~\ref{tab:resumo}) não são significativas. Ex.: 1000 observações (5,7\,\%) piores que 200 (2,4\,\%) é provavelmente ruído entre sementes.
+  \item Um único parâmetro ($M$) estimado; expoente de Corey fixo em 2.
+  \item Ruído gaussiano homoscedástico; dados reais de saturação são mais ruidosos perto do choque.
+  \item Os hiperparâmetros ($w_d$, aquecimento, $\lambda$, $\varepsilon$) foram calibrados com a semente 0 do próprio caso base.
+\end{itemize}
+
+\textbf{Melhorias}
+\begin{itemize}
+  \item Rodar o modo completo do README (12000 épocas, 5 sementes).
+  \item PINN em forma fraca/integral ou com ponderação adaptativa dos termos da perda, para tratar o choque sem $\varepsilon$ nem $\lambda$ ajustados à mão.
+  \item Estimar também o expoente de Corey junto com $M$.
+  \item Ruído heteroscedástico (maior no choque) e perda robusta.
+\end{itemize}
+
+%=====================================================================
+\section{Conclusões}
+\begin{itemize}
+  \item Uma PINN 4$\times$32 com $M$ treinável recupera $M$ com 3--4\,\% de erro a partir de 200 observações com $\sigma\le0{,}01$ geradas por solver numérico.
+  \item O choque é a dificuldade central. Viscosidade artificial pequena mais a ponderação $1/(1+\lambda|S_x|)$ resolvem; $\varepsilon$ grande enviesa $M$.
+  \item Os limites práticos estão nos dados (ruído $\ge0{,}05$, 50 observações), não na rede: arquitetura, ativação e pesos pouco importam.
+  \item Quando há um solver confiável, mínimos quadrados são mais rápidos e precisos. A PINN compensa quando não há solver ou malha.
+\end{itemize}
+
+%=====================================================================
+\section{Reprodução}
+\begin{verbatim}
+cd projeto2
+pip install torch numpy scipy pandas matplotlib
+python experimentos.py --rapido          # modo do relatorio (~18 min)
+python experimentos.py                   # completo: 12000 epocas, 5 sementes
+python experimentos.py --estudo ruido eps --sementes 5 --epocas 10000
+python experimentos.py --estudo figuras  # refaz as figuras a partir dos CSVs
+\end{verbatim}
+Saídas: \texttt{resultados/p2\_<estudo>.csv}, \texttt{p2\_resumo.csv}, \texttt{p2\_historico.csv}; figuras em \texttt{figs/}. GPU é usada se disponível (\texttt{PINN\_DEVICE=cpu} força CPU).
+
+\begin{thebibliography}{9}
+\bibitem{bl} S.~E. Buckley, M.~C. Leverett. Mechanism of fluid displacement in sands. \textit{Transactions of the AIME}, 146(1):107--116, 1942.
+\bibitem{welge} H.~J. Welge. A simplified method for computing oil recovery by gas or water drive. \textit{Journal of Petroleum Technology}, 4(4):91--98, 1952.
+\bibitem{raissi} M.~Raissi, P.~Perdikaris, G.~E. Karniadakis. Physics-informed neural networks: a deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations. \textit{Journal of Computational Physics}, 378:686--707, 2019.
+\bibitem{fuks} O.~Fuks, H.~A. Tchelepi. Limitations of physics informed machine learning for nonlinear two-phase transport in porous media. \textit{Journal of Machine Learning for Modeling and Computing}, 1(1):19--37, 2020.
+\bibitem{aula} Material de aula de IC907/CV970 -- Inteligência Artificial Aplicada a Problemas de Engenharia, Unicamp, 2026.
+\end{thebibliography}
+
+\end{document}
