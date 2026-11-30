@@ -1,0 +1,334 @@
+% =======================================================================
+% EXERCÍCIO 2 -- SEÇÃO COMPLETA PARA COLAR/IMPORTAR NO OVERLEAF
+% Fonte: Exercicio_2_Organizado_Executado.ipynb e arquivos CSV da execução.
+% Sem \documentclass e sem \begin{document}: o relatório principal já está configurado.
+% Pacotes mínimos no preâmbulo principal: amsmath, graphicx, booktabs.
+% As 14 figuras abaixo estão em figuras/ (formato PDF).
+% Todas as fórmulas em destaque utilizam equation* (sem numeração).
+% =======================================================================
+
+\section{Exercício 2 -- Aproximação da função \textit{peaks} com redes neurais}
+\label{sec:ex2}
+
+\subsection{Objetivo, função de referência e amostragem}
+
+O objetivo foi aproximar a função não linear \textit{peaks} com uma rede neural \textit{feed-forward}, avaliar a convergência da perda e verificar como largura, profundidade, épocas, sementes e funções de ativação afetam os resultados. A função de referência foi definida por
+\begin{equation*}
+\begin{aligned}
+f(x_1,x_2) ={}& 3(1-x_1)^2\exp\!\left[-x_1^2-(x_2+1)^2\right]\\
+&-10\left(\frac{x_1}{5}-x_1^3-x_2^5\right)\exp\!\left[-x_1^2-x_2^2\right]\\
+&-\frac{1}{3}\exp\!\left[-(x_1+1)^2-x_2^2\right].
+\end{aligned}
+\end{equation*}
+
+Foram gerados \textbf{30 pontos uniformes} em $[-3,3]^2$, dos quais 20 foram destinados ao treinamento e 10 ao teste, com semente inicial igual a zero. Uma malha regular com $100\times100$ pontos foi reservada para o diagnóstico espacial. \textbf{A rede não recebeu os valores dessa malha durante o treinamento.} A Figura~\ref{fig:ex2-funcao-verdadeira} mostra a função exata e a localização das observações de treinamento.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{figuras/funcao_verdadeira_com_dados.pdf}
+\caption{Função \textit{peaks} avaliada no domínio $[-3,3]^2$. Os pontos vermelhos indicam as 20 amostras utilizadas para treinar a rede. A superfície completa é conhecida para análise, mas não é fornecida ao algoritmo como conjunto de treinamento.}
+\label{fig:ex2-funcao-verdadeira}
+\end{figure}
+
+A Figura~\ref{fig:ex2-funcao-verdadeira} evidencia que a amostragem é pequena diante das regiões de máximo, mínimo e transições da função. Assim, ajustar os 20 valores conhecidos é diferente de reproduzir toda a superfície.
+
+\subsection{Arquiteturas, treinamento e métricas}
+
+A primeira rede avaliada possui duas entradas, duas camadas ocultas de 64 neurônios com ativação Tanh e uma saída linear ($2\!\rightarrow\!64\!\rightarrow\!64\!\rightarrow\!1$), totalizando 4\,417 parâmetros. A arquitetura adotada para a análise específica de 2\,000 épocas foi $2\!\rightarrow\!32\!\rightarrow\!32\!\rightarrow\!1$, com 1\,185 parâmetros. Em ambos os casos, a aproximação segue a forma
+\begin{equation*}
+\hat f(\mathbf{x})=
+\mathbf{W}_3\tanh\!\left(
+\mathbf{W}_2\tanh(\mathbf{W}_1\mathbf{x}+\mathbf{b}_1)+\mathbf{b}_2
+\right)+\mathbf{b}_3.
+\end{equation*}
+
+O ajuste dos pesos e vieses utilizou Adam, taxa de aprendizagem $\eta=0{,}001$, lotes de cinco amostras e até 5\,000 épocas. Uma época percorre as 20 amostras e corresponde a quatro atualizações dos parâmetros. Foram empregados o erro quadrático médio (MSE) e sua raiz (RMSE):
+\begin{equation*}
+\mathrm{MSE}=\frac{1}{N}\sum_{i=1}^{N}(\hat y_i-y_i)^2,
+\qquad
+\mathrm{RMSE}=\sqrt{\mathrm{MSE}}.
+\end{equation*}
+
+O MSE de treinamento indica o ajuste aos dados utilizados para atualizar os parâmetros. O MSE de teste indica o erro nas dez observações separadas. O RMSE na malha informa a diferença global em 10\,000 posições do domínio e só pode ser calculado diretamente porque conhecemos a expressão exata da função. Essa última medida é utilizada como \textbf{diagnóstico}, e não como entrada da rede.
+
+\subsection{Rede inicial 64--64: convergência e limitações}
+
+A Figura~\ref{fig:ex2-loss64} apresenta o histórico do MSE da rede inicial até 5\,000 épocas. A perda de treinamento diminuiu várias ordens de grandeza, enquanto a perda de teste deixou de acompanhar essa melhora e permaneceu elevada.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.83\linewidth]{figuras/loss_64x64.pdf}
+\caption{Evolução do MSE de treinamento e teste da rede inicial Tanh 64--64. O histórico representa uma execução específica, diferente da comparação padronizada de larguras.}
+\label{fig:ex2-loss64}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Evolução da perda na rede inicial 64--64, conforme o histórico salvo pelo Notebook reorganizado.}
+\label{tab:ex2-loss64}
+\begin{tabular}{rrr}
+\toprule
+Épocas & Train MSE & Test MSE\\
+\midrule
+100 & 2,138211 & 2,325793\\
+500 & 0,023398 & 4,185610\\
+1\,000 & 0,001100 & 4,226381\\
+2\,000 & 0,000106 & 4,209205\\
+3\,000 & 0,000330 & 4,189851\\
+4\,000 & 0,000461 & 4,180547\\
+5\,000 & 0,000040 & 4,192270\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O Train MSE da rede inicial já era $1{,}06\times10^{-4}$ em 2\,000 épocas. O treinamento completo chegou a $4{,}0\times10^{-5}$, porém o Test MSE permaneceu próximo de 4,2. \textbf{Portanto, convergência da perda de treinamento não significa convergência do erro de previsão.} As oscilações em épocas avançadas são compatíveis com a atualização contínua dos pesos pelo otimizador; a perda não precisa diminuir em todas as épocas.
+
+Ao final de 5\,000 épocas, a execução inicial registrou Train MSE $=0{,}000040$, Test MSE $=4{,}192270$ e Grid RMSE $=2{,}010008$. A Figura~\ref{fig:ex2-superficies64} compara a função verdadeira com a superfície prevista. A rede reproduz parte da geometria global, mas distorce amplitudes e transições locais.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\linewidth]{figuras/superficies_64x64.pdf}
+\caption{Superfície verdadeira e previsão da rede inicial 64--64 após 5\,000 épocas. A comparação mostra a forma aprendida e suas diferenças locais; as amostras de treino e teste são identificadas na figura original.}
+\label{fig:ex2-superficies64}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.56\linewidth]{figuras/real_vs_predito_64x64.pdf}
+\caption{Valores verdadeiros e previstos nos dez pontos de teste da rede inicial. A reta tracejada indica previsão perfeita. A dispersão afastada da reta confirma erros de generalização.}
+\label{fig:ex2-realpred64}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.60\linewidth]{figuras/erro_absoluto_64x64.pdf}
+\caption{Mapa espacial do erro absoluto $|f-\hat f|$ da rede inicial 64--64. A imagem representa intensidade do erro e, por isso, não deve ter necessariamente a mesma forma do mapa da função verdadeira.}
+\label{fig:ex2-erro64}
+\end{figure}
+
+No conjunto de dez pontos de teste dessa execução, um único ponto próximo de $(-0{,}06;\,2{,}38)$ respondeu por aproximadamente \textbf{67\% da soma dos erros quadráticos}. Isso mostra como um conjunto tão pequeno pode produzir métricas muito sensíveis a poucas observações. O mapa da Figura~\ref{fig:ex2-erro64} complementa a análise, indicando erros distribuídos de modo desigual pelo domínio.
+
+\subsection{Influência da largura: 16, 32, 64 e 128 neurônios}
+
+Foram treinadas quatro redes com duas camadas ocultas de largura uniforme. A comparação usou os mesmos pontos do conjunto original e o mesmo número máximo de épocas. Os históricos dessas execuções foram armazenados separadamente; a rede 64--64 desta comparação não deve ser confundida com a execução inicial da subseção anterior.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparação das arquiteturas após 5\,000 épocas; resultados da execução padronizada de largura.}
+\label{tab:ex2-arqs5000}
+\begin{tabular}{lrrrr}
+\toprule
+Camadas ocultas & Parâmetros & Train MSE & Test MSE & Grid RMSE\\
+\midrule
+16--16 & 337 & 0,000150 & 4,154889 & 2,170411\\
+32--32 & 1\,185 & 0,002317 & 4,634877 & 2,034529\\
+64--64 & 4\,417 & 0,000041 & 4,273793 & 2,102853\\
+128--128 & 17\,025 & 0,000031 & 3,874496 & 1,897338\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{figuras/comparacao_largura.pdf}
+\caption{Test RMSE e Grid RMSE em função da largura, com duas camadas ocultas e 5\,000 épocas. O desempenho não melhora de forma monotônica ao aumentar o número de neurônios.}
+\label{fig:ex2-largura}
+\end{figure}
+
+A rede 128--128 apresentou o menor Test MSE e o menor Grid RMSE nesta comparação, mas possui aproximadamente \textbf{14,4 vezes} mais parâmetros do que a rede 32--32. Logo, a adoção da rede 32--32 deve ser justificada por simplicidade e menor número de parâmetros, \textbf{não por possuir o menor erro de previsão}. Não foram medidos tempos de execução por arquitetura; número de parâmetros não equivale diretamente a tempo real.
+
+\subsection{Estudo das épocas e escolha de 2\,000 como corte prático}
+
+A Figura~\ref{fig:ex2-epocaslargura} compara a evolução do erro de teste nas diferentes larguras. O efeito das épocas depende da arquitetura: mais atualizações podem melhorar o ajuste aos pontos conhecidos sem melhorar a previsão de pontos não observados.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.74\linewidth]{figuras/comparacao_epocas.pdf}
+\caption{Test RMSE das quatro larguras nas épocas selecionadas. A evolução não é necessariamente decrescente.}
+\label{fig:ex2-epocaslargura}
+\end{figure}
+
+Para a rede 32--32, o histórico completo de MSE e a linha em 2\,000 épocas estão representados na Figura~\ref{fig:ex2-mse32}. A linha vertical é uma \emph{referência de interrupção}, não a localização comprovada de um mínimo global.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figuras/mse_epocas_32x32.pdf}
+\caption{MSE de treinamento e teste da rede 32--32 até 5\,000 épocas. A marcação em 2\,000 épocas indica o corte prático analisado no trabalho.}
+\label{fig:ex2-mse32}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Comparação temporal da rede 32--32. Os erros foram calculados nos mesmos conjuntos de treino, teste e malha, mas são mostrados em escalas distintas conforme a métrica.}
+\label{tab:ex2-epocas32}
+\begin{tabular}{rrrr}
+\toprule
+Épocas & Train RMSE & Test RMSE & Grid RMSE\\
+\midrule
+20 & 2,218320 & 1,479871 & 1,647715\\
+50 & 2,044535 & 1,417554 & 1,533625\\
+100 & 1,715259 & 1,448149 & 1,436188\\
+250 & 0,972260 & 1,716489 & 1,659125\\
+500 & 0,305999 & 2,080015 & 1,974036\\
+1\,000 & 0,053667 & 2,215947 & 2,122372\\
+2\,000 & 0,010862 & 2,201708 & 2,129495\\
+5\,000 & 0,048137 & 2,152876 & 2,034529\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{figuras/comparacao_grid_epocas_32x32_log_corrigido.pdf}
+\caption{Train, Test e Grid RMSE da rede 32--32 nas épocas selecionadas, em escalas logarítmicas. A figura utiliza a tabela corrigida, sem misturar variáveis de outros experimentos.}
+\label{fig:ex2-grid-epocas32}
+\end{figure}
+
+Aos 2\,000 ciclos, a rede 32--32 apresentou Train MSE $=0{,}000118$, Test MSE $=4{,}847517$ e Grid MSE $=4{,}534748$. O erro nos dados conhecidos já é muito pequeno. Interromper nesse ponto evita \textbf{60\% das épocas} em relação a 5\,000, ou 8\,000 atualizações de Adam em vez de 20\,000. Essa economia é baseada na contagem de atualizações; não representa um tempo de CPU medido.
+
+O estudo também mostra um resultado contrário à escolha por menor erro global: entre as épocas amostradas, \textbf{100 épocas tiveram o menor Grid RMSE} (1,436188), enquanto em 2\,000 épocas o valor foi 2,129495. Portanto, 2\,000 épocas são um corte de \textit{ajuste do treinamento}, e não o ponto de melhor generalização. O Test RMSE em 2\,000 épocas também permanece elevado, o que impede declarar que a função inteira foi recuperada.
+
+\subsection{Comparação das arquiteturas na época 2\,000}
+
+A Tabela~\ref{tab:ex2-arqs2000} e a Figura~\ref{fig:ex2-arqs2000} usam apenas os resultados da época 2\,000 da mesma comparação padronizada. Assim, não é necessário treinar novamente para elaborar esse gráfico.
+
+\begin{table}[htbp]
+\centering
+\caption{MSE de treinamento e teste na época 2\,000 (dados registrados no Notebook reorganizado).}
+\label{tab:ex2-arqs2000}
+\begin{tabular}{lrrr}
+\toprule
+Camadas ocultas & Parâmetros & Train MSE & Test MSE\\
+\midrule
+16--16 & 337 & 0,001616 & 4,461173\\
+32--32 & 1\,185 & 0,000118 & 4,847517\\
+64--64 & 4\,417 & 0,001912 & 4,218419\\
+128--128 & 17\,025 & 0,000052 & 3,714804\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\linewidth]{figuras/comparacao_arquiteturas_2000.pdf}
+\caption{Comparação de Train MSE (escala logarítmica) e Test MSE das quatro arquiteturas na época 2\,000. Os dois painéis possuem escalas verticais distintas.}
+\label{fig:ex2-arqs2000}
+\end{figure}
+
+Na época 2\,000, a rede 128--128 obteve o menor Test MSE (3,714804), enquanto a rede 32--32 registrou 4,847517. O critério para escolher 32--32 como modelo de referência prático foi reduzir a complexidade mantendo um ajuste muito pequeno das 20 amostras. \textbf{Não foi o melhor modelo de teste nesta comparação.}
+
+\subsection{Modelo adotado 32--32 em 2\,000 épocas: superfície e erro}
+
+A Figura~\ref{fig:ex2-superficies2000} apresenta, com a mesma escala de cores, a função verdadeira e a rede 32--32 na época 2\,000. O mapa da Figura~\ref{fig:ex2-erro2000} mostra onde os erros são maiores. Essas imagens foram produzidas com o checkpoint \texttt{modelo\_Tanh\_32x32\_seed0\_epoch2000.pth}, salvo durante a comparação das arquiteturas, e não com uma rede de outro experimento.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\linewidth]{figuras/funcao_verdadeira_vs_predita_32x32_2000.pdf}
+\caption{Função verdadeira e aproximação da rede Tanh 32--32 após 2\,000 épocas. As cores possuem limites comuns; os marcadores identificam as amostras de treinamento e teste.}
+\label{fig:ex2-superficies2000}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.68\linewidth]{figuras/erro_absoluto_32x32_2000.pdf}
+\caption{Mapa do erro absoluto $|f-\hat f|$ da rede 32--32 em 2\,000 épocas. Regiões claras indicam erros locais elevados, apesar do baixo MSE nas amostras de treinamento.}
+\label{fig:ex2-erro2000}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Indicadores finais do modelo 32--32 adotado para o estudo de 2\,000 épocas.}
+\label{tab:ex2-resumo2000}
+\begin{tabular}{lrr}
+\toprule
+Conjunto & MSE & RMSE\\
+\midrule
+Treinamento (20 pontos) & 0,000118 & 0,010862\\
+Teste (10 pontos) & 4,847517 & 2,201708\\
+Malha (10\,000 pontos) & 4,534748 & 2,129495\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A diferença entre Train MSE e as métricas de teste e malha é grande. A rede aprendeu os valores das amostras, mas ainda apresenta dificuldade para reproduzir a posição, a amplitude e a extensão das regiões características da função. Logo, \textbf{o modelo é adequado para demonstrar treinamento e limitações de generalização, não para afirmar precisão global elevada.}
+
+\subsection{Sementes, profundidade e ativação}
+
+\paragraph{Sensibilidade às sementes.}
+A rede 32--32 foi treinada com cinco sementes, alterando simultaneamente a amostragem e a inicialização dos pesos. A Tabela~\ref{tab:ex2-sementes} apresenta a média dos resultados, e a Figura~\ref{fig:ex2-sementes} mostra a dispersão.
+
+\begin{table}[htbp]
+\centering
+\caption{Resultados médios de cinco sementes para a rede 32--32 (média e desvio-padrão de Grid RMSE).}
+\label{tab:ex2-sementes}
+\begin{tabular}{rrrr}
+\toprule
+Épocas & Train RMSE médio & Grid RMSE médio & Desvio do Grid RMSE\\
+\midrule
+100 & 1,281763 & 1,547173 & 0,165632\\
+500 & 0,335124 & 1,964698 & 0,368064\\
+1\,000 & 0,076888 & 2,146405 & 0,568592\\
+2\,000 & 0,027889 & 2,214115 & 0,691491\\
+3\,000 & 0,026503 & 2,219472 & 0,774134\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{figuras/analise_sementes_3000.pdf}
+\caption{Média e desvio-padrão de Test RMSE e Grid RMSE para cinco sementes. A dispersão aumenta com o treinamento prolongado, especialmente na malha.}
+\label{fig:ex2-sementes}
+\end{figure}
+
+O Grid RMSE médio aumentou de 1,547173 em 100 épocas para 2,219472 em 3\,000 épocas, enquanto o Train RMSE médio caiu. Como cada semente altera dados e pesos ao mesmo tempo, o experimento mostra \emph{sensibilidade conjunta} e não permite atribuir a variação a apenas uma dessas causas.
+
+\paragraph{Profundidade.}
+Foram comparadas uma, duas e três camadas ocultas com 32 neurônios, em cinco sementes. A Tabela~\ref{tab:ex2-depth} resume a medida espacial nas durações exploradas.
+
+\begin{table}[htbp]
+\centering
+\caption{Grid RMSE médio por profundidade e época, calculado em cinco sementes.}
+\label{tab:ex2-depth}
+\begin{tabular}{lrrr}
+\toprule
+Camadas ocultas & 100 épocas & 250 épocas & 500 épocas\\
+\midrule
+1 & 1,714485 & 1,584728 & 1,537052\\
+2 & 1,583346 & 1,645832 & 1,956937\\
+3 & 1,615613 & 2,016439 & 2,174825\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A profundidade maior não reduziu continuamente o erro. Com 500 épocas, uma camada apresentou o menor Grid RMSE médio (1,537052). Esses resultados dependem da duração fixa do treinamento e não provam que uma camada seja superior em qualquer condição.
+
+\paragraph{Funções de ativação.}
+ReLU, Tanh e SiLU foram comparadas em 27 combinações de largura (8, 32 e 128 neurônios) e profundidade (uma, duas ou três camadas), com três sementes e 100 épocas. A Figura~\ref{fig:ex2-ativacoes} apresenta o Grid RMSE médio.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\linewidth]{figuras/heatmap_ativacoes.pdf}
+\caption{Grid RMSE médio das combinações de ReLU, Tanh e SiLU após 100 épocas, com três sementes por configuração. Valores menores indicam melhor aproximação global nessa duração específica.}
+\label{fig:ex2-ativacoes}
+\end{figure}
+
+O menor Grid RMSE médio entre as combinações avaliadas foi 1,642149 para Tanh com duas camadas de 32 neurônios. Entretanto, apenas três sementes e 100 épocas não são suficientes para estabelecer uma classificação universal das ativações: parte da diferença pode refletir a velocidade de convergência e a variabilidade das amostras.
+
+\subsection{Análise crítica e conclusões}
+
+\noindent\textbf{Ajuste não é generalização.} Os valores mínimos de Train MSE mostram que a rede consegue reproduzir os 20 pontos conhecidos. As figuras espaciais e o erro de teste mostram que isso não garante reproduzir a função em regiões sem amostras. A limitação central é a pouca informação disponível sobre a superfície.
+
+\noindent\textbf{Critério de 2\,000 épocas.} A escolha foi feita como \emph{corte prático para obter erro de treinamento pequeno}, com menos atualizações do que 5\,000 épocas. Ela não corresponde ao menor erro de teste nem ao menor erro na malha. O gráfico de épocas deve ser interpretado sob essa condição, sem chamar o corte de ótimo matemático ou de \textit{early stopping} validado.
+
+\noindent\textbf{Arquitetura 32--32.} A rede foi adotada por simplicidade e menor número de parâmetros, preservando o comportamento de treinamento estudado. A rede 128--128 apresentou menor Test MSE na comparação de 2\,000 épocas; logo, seria incorreto declarar 32--32 como a arquitetura de melhor generalização.
+
+\noindent\textbf{Limitações de avaliação.} Dez pontos de teste produzem uma estimativa instável; na execução inicial, um ponto respondeu por cerca de 67\% do erro quadrático total. A malha regular permite um diagnóstico global neste problema sintético, mas deve ser mantida separada da escolha dos parâmetros para que sua avaliação seja interpretada corretamente. Também não foram medidos tempos de CPU por arquitetura, portanto a eficiência foi avaliada apenas pelo número de épocas, atualizações e parâmetros.
+
+\noindent\textbf{Síntese.} O exercício demonstrou o uso de redes \textit{feed-forward} para aproximar uma função de duas variáveis, documentou a convergência do MSE e comparou diferentes configurações. O modelo 32--32 em 2\,000 épocas foi mantido como referência didática de treinamento com complexidade moderada. O principal resultado crítico é que \textbf{uma perda de treinamento muito pequena não comprova fidelidade da superfície aproximada}. A função \textit{peaks} é um problema matemático de regressão e não deve ser apresentada como solução de uma equação física governante.
+
+\subsection{Organização do código e reprodutibilidade}
+
+O repositório local que acompanha esta seção contém \texttt{codigo/Exercicio\_2\_Organizado.ipynb}, sua versão \texttt{.py}, as figuras efetivamente geradas em PDF e os arquivos CSV dos experimentos. Os dados e resultados são separados por experiência para evitar a reutilização incorreta de variáveis globais. A execução integral a partir de um \textit{kernel} limpo foi verificada para a versão reorganizada. Não se declara um endereço externo de GitHub, pois ele não foi fornecido.
+
+% FIM DO EXERCÍCIO 2

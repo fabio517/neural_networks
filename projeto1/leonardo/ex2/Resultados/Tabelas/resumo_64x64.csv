@@ -1,0 +1,2 @@
+Modelo,Seed,Treino,Teste,Hidden_1,Hidden_2,Activation,Optimizer,Batch_size,Learning_rate,Epochs,Train_MSE,Test_MSE,Test_RMSE,Grid_RMSE
+Tanh_64x64,0,20,10,64,64,Tanh,Adam,5,0.001,5000,4.015741160401376e-05,4.192270278930664,2.047503425865428,2.0100076

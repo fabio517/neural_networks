@@ -1,0 +1,23 @@
+
+EXPERIMENTO: Tanh_64x64
+
+CONFIGURAÇÃO
+Treinamento: 20 amostras
+Teste: 10 amostras
+Arquitetura: 2-64-64-1
+Épocas: 5000
+Learning rate: 0.001
+Batch size: 5
+
+RESULTADOS
+Train MSE: 0.000040
+Test MSE: 4.192270
+Test RMSE: 2.047503
+Grid RMSE: 2.010008
+
+ANÁLISE CRÍTICA
+O baixo erro de treinamento, associado a um erro maior
+no conjunto de teste, sugere possível sobreajuste.
+
+PRÓXIMA ETAPA
+Comparar arquiteturas com diferentes números de neurônios.

@@ -1,0 +1,68 @@
+EXERCÍCIO 2 — NOTEBOOK ORGANIZADO, EXECUTADO E VERIFICADO
+================================================================
+
+O QUE FOI ENTREGUE
+- Exercicio_2_Organizado_Executado.ipynb: código com todas as saídas e figuras já visíveis.
+- Exercicio_2_Organizado.ipynb: mesmo código sem saídas anteriores (para executar do zero).
+- Exercicio_2_Organizado.py: mesmas seções como células # %% do VS Code.
+- Resultados/Figuras/: 14 figuras em PNG e PDF (28 arquivos).
+- Resultados/Tabelas/: 21 arquivos de histórico, resumo e dados.
+- Resultados/Modelos/: pesos salvos para arquiteturas, épocas, sementes e profundidades.
+- Resultados/Analises/: interpretação do modelo inicial.
+
+COMO USAR
+1. Descompacte a pasta inteira em um diretório do seu computador.
+2. Abra a pasta no VS Code; depois abra Exercicio_2_Organizado_Executado.ipynb.
+3. Leia as seções A até O. Os cálculos originais são explicados em português.
+4. Para executar tudo novamente, faça uma CÓPIA da pasta Resultados, reinicie o kernel
+   e use Run All em Exercicio_2_Organizado.ipynb. Os arquivos poderão ser sobrescritos.
+5. Se abrir o arquivo .py no VS Code, os comentários # %% dividem as células.
+
+SEÇÕES
+A. Bibliotecas e pastas
+B. Função peaks e dados
+C. Divisão 20/10 e verificação
+D. Modelo inicial 64x64
+E. Treinamento inicial e Adam
+F. Curvas de MSE
+G. Superfícies 3D
+H. Métricas, mapa do erro, testes, tabelas
+I. Comparação de 16, 32, 64 e 128 neurônios
+J. Épocas e RMSE global corrigido
+K. Sementes aleatórias
+L. Profundidade (1/2/3 camadas)
+M. Ativações ReLU/Tanh/SiLU
+N. Rede 32x32 na época 2000 e 4 figuras finais
+O. Auditorias e interpretação
+
+PRINCIPAIS ALTERAÇÕES
+- Corrigida a leitura do CSV antigo, que misturava erros de treino/teste.
+- Renomeadas variáveis das análises independentes para evitar sobrescritas.
+- Mantidas as três classes originais e os nomes dos pesos para compatibilidade.
+- Removida a carga de modelo de 100 épocas que dependia de arquivo antigo.
+- Evitado um treinamento 32x32/5000 épocas duplicado: a seção I salva os checkpoints
+  necessários e a seção J reutiliza os erros da mesma execução.
+- Corrigida a conferência de dados: não sobrescreve a referência antes da comparação.
+- A última célula longa foi dividida em etapas curtas.
+- Adicionado salvamento em PNG/PDF às figuras antes apenas mostradas na tela.
+
+EXERCÍCIO 3
+O estilo básico foi preservado. Reutilize importações, Dataset, FunctionPredictor,
+loop de treinamento (forward, loss, zero_grad, backward, step) e métricas. Troque
+somente função/alvo, quantidade de dados, dimensões e hiperparâmetros conforme
+seu novo enunciado. Se o Exercício 3 não for uma regressão 2D, as figuras de
+superfície NÃO devem ser copiadas diretamente.
+
+LEITURA CIENTÍFICA
+A rede 32x32, 2000 épocas (semente 0) foi verificada com os seguintes valores:
+Train MSE = 0.000118; Test MSE = 4.847517; Grid MSE = 4.534748;
+Train RMSE = 0.010862; Test RMSE = 2.201708; Grid RMSE = 2.129495.
+O baixo MSE de treino indica ajuste aos 20 pontos, NÃO reprodução fiel de
+ toda a superfície. As regiões sem pontos mantêm erros elevados.
+2000 épocas foram estudadas como corte prático, NÃO como ótimo de generalização.
+Resultados em épocas maiores podem apresentar pequenas variações numéricas
+conforme ambiente computacional e evolução do otimizador Adam.
+
+VALIDAÇÃO
+Executado do início ao fim em kernel limpo; 42 células de código,
+27 células Markdown; 14 figuras geradas em dois formatos.
