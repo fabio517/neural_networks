@@ -64,6 +64,20 @@ Teste rápido do módulo: `python buckley.py`.
 RMSE do campo), `p2_resumo.csv` (média ± desvio por configuração), `p2_historico.csv` (M e perdas
 por época, estudo de ruído), `p2_campo_base.npz` (campo previsto do caso base).
 
+## Principais resultados (modo completo, 12000 épocas, erro relativo em M, média de 5 sementes)
+
+* Caso base (numérica, σ=0,01, 200 obs.): 3,8 ± 3,0 %.
+* Ruído (dados numéricos): σ=0 → 4,1 %; 0,01 → 3,8 %; 0,05 → 22 %; 0,10 → 56 % (falha).
+  Com dados analíticos: 4,4 / 6,2 / 15 / 48 %. Mínimos quadrados + solver: < 1 % (dados numéricos), 3–4 % (analíticos), em 0,2–0,3 s.
+* ε = 0 sem ponderação: 23 % (falha, choque); com λ = 10: 5,2 %. ε = 0,005 já enviesa M (+12 %); ε = 0,01: 14–22 %.
+* Arquitetura, ativação, nº de colocação e w_r ∈ [0,01; 10]: todos 3–6 % (SiLU a pior, 6,1 %; ReLU 3,3 %).
+* 50 observações: 14 % (falha); 200: 3,8 %; 1000: 6,3 %.
+* Rodado em CPU com `CUDA_VISIBLE_DEVICES= PINN_DEVICE=cpu python experimentos.py --procs 20` (1h48 em 24 núcleos).
+  Só `PINN_DEVICE=cpu` com vários processos falha no torch 2.15 ("Cannot re-initialize CUDA in forked subprocess");
+  esconder a GPU resolve. Tempo isolado de um treino de 12000 épocas (caso base): 85 s (1 thread de CPU), 77 s (8 threads), 49 s (RTX 3060);
+  com rede 6×64 ou 8000 pontos de colocação: ~290 / ~160 / ~50–60 s (`bench/bench_dispositivo.py`, `resultados/p2_bench_dispositivo.csv`).
+  Máquina: i9-12900 (16 núcleos, 24 threads), RTX 3060 12 GB, 62 GB RAM, Ubuntu 24.04, PyTorch 2.15 (CUDA 13.2).
+
 ## Principais resultados (modo `--rapido`, erro relativo em M, média de 2–3 sementes)
 
 * Ruído (dados numéricos): σ=0 → 2,9 %; 0,01 → 4,2 %; 0,05 → 26 %; 0,10 → 63 % (falha).

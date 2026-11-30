@@ -1,0 +1,9 @@
+GPU RTX 3060 4x32, 2000 col. (base) 48.7s M=0.5390
+GPU RTX 3060 6x64, 2000 col. 59.7s M=0.5443
+GPU RTX 3060 4x32, 8000 col. 48.8s M=0.5334
+CPU, 1 thread 4x32, 2000 col. (base) 84.8s M=0.5390
+CPU, 1 thread 6x64, 2000 col. 283.0s M=0.5443
+CPU, 1 thread 4x32, 8000 col. 293.3s M=0.5335
+CPU, 8 threads 4x32, 2000 col. (base) 76.5s M=0.5390
+CPU, 8 threads 6x64, 2000 col. 159.5s M=0.5444
+CPU, 8 threads 4x32, 8000 col. 157.3s M=0.5335

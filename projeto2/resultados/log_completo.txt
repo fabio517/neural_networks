@@ -1,0 +1,177 @@
+dispositivo=cpu  tarefas=175  épocas=12000  sementes=5  processos=20
+[ruido] numerica sigma=0.0 s=0 M=0.5256 erro=  5.12% t=767s
+[ruido] numerica sigma=0.0 s=1 M=0.5090 erro=  1.80% t=791s
+[ruido] numerica sigma=0.01 s=1 M=0.4891 erro=  2.19% t=794s
+[ruido] numerica sigma=0.0 s=2 M=0.5218 erro=  4.36% t=793s
+[ruido] numerica sigma=0.01 s=4 M=0.4943 erro=  1.14% t=815s
+[ruido] numerica sigma=0.01 s=0 M=0.5390 erro=  7.81% t=813s
+[ruido] numerica sigma=0.0 s=3 M=0.5254 erro=  5.08% t=819s
+[ruido] numerica sigma=0.01 s=2 M=0.5315 erro=  6.31% t=824s
+[ruido] numerica sigma=0.01 s=3 M=0.5079 erro=  1.59% t=847s
+[ruido] numerica sigma=0.0 s=4 M=0.5205 erro=  4.11% t=866s
+[ruido] numerica sigma=0.1 s=2 M=0.7321 erro= 46.41% t=631s
+[ruido] numerica sigma=0.05 s=0 M=0.7139 erro= 42.78% t=714s
+[ruido] numerica sigma=0.1 s=0 M=0.1379 erro= 72.43% t=704s
+[ruido] numerica sigma=0.05 s=2 M=0.5819 erro= 16.38% t=733s
+[ruido] numerica sigma=0.1 s=4 M=0.2647 erro= 47.06% t=660s
+[ruido] numerica sigma=0.05 s=1 M=0.5612 erro= 12.24% t=736s
+[ruido] numerica sigma=0.1 s=1 M=0.8060 erro= 61.20% t=711s
+[ruido] numerica sigma=0.05 s=3 M=0.4774 erro=  4.53% t=744s
+[ruido] numerica sigma=0.05 s=4 M=0.3292 erro= 34.17% t=723s
+[ruido] numerica sigma=0.1 s=3 M=0.2422 erro= 51.55% t=728s
+[ruido] analitica sigma=0.0 s=0 M=0.5311 erro=  6.23% t=626s
+[ruido] analitica sigma=0.0 s=4 M=0.4940 erro=  1.20% t=679s
+[ruido] analitica sigma=0.01 s=0 M=0.5576 erro= 11.53% t=678s
+[ruido] analitica sigma=0.01 s=3 M=0.5173 erro=  3.47% t=671s
+[ruido] analitica sigma=0.0 s=1 M=0.5259 erro=  5.18% t=728s
+[ruido] analitica sigma=0.0 s=2 M=0.5281 erro=  5.62% t=698s
+[ruido] analitica sigma=0.0 s=3 M=0.5197 erro=  3.94% t=692s
+[arq  ]               6x64 s=4 M=0.5011 erro=  0.23% t=2221s
+[ruido] analitica sigma=0.01 s=2 M=0.5444 erro=  8.88% t=704s
+[ruido] analitica sigma=0.01 s=1 M=0.4899 erro=  2.02% t=736s
+[arq  ]               6x64 s=3 M=0.5053 erro=  1.06% t=2302s
+[ruido] analitica sigma=0.01 s=4 M=0.5245 erro=  4.90% t=756s
+[arq  ]               6x64 s=1 M=0.5011 erro=  0.22% t=2392s
+[arq  ]               6x64 s=2 M=0.5405 erro=  8.11% t=2434s
+[arq  ]               6x64 s=0 M=0.5443 erro=  8.86% t=2492s
+[eps  ]      eps=0.0 lam=0 s=0 M=0.6228 erro= 24.56% t=316s
+[eps  ]      eps=0.0 lam=0 s=1 M=0.6562 erro= 31.25% t=313s
+[eps  ]      eps=0.0 lam=0 s=2 M=0.5245 erro=  4.90% t=272s
+[eps  ]      eps=0.0 lam=0 s=3 M=0.6839 erro= 36.77% t=282s
+[ruido] analitica sigma=0.05 s=0 M=0.5592 erro= 11.83% t=645s
+[eps  ]      eps=0.0 lam=0 s=4 M=0.5928 erro= 18.56% t=304s
+[ruido] analitica sigma=0.1 s=0 M=0.3510 erro= 29.79% t=641s
+[ruido] analitica sigma=0.1 s=2 M=0.9141 erro= 82.82% t=671s
+[ruido] analitica sigma=0.05 s=1 M=0.4661 erro=  6.78% t=691s
+[ruido] analitica sigma=0.05 s=4 M=0.3956 erro= 20.88% t=688s
+[ruido] analitica sigma=0.05 s=2 M=0.6134 erro= 22.67% t=702s
+[ruido] analitica sigma=0.05 s=3 M=0.4468 erro= 10.65% t=699s
+[ruido] analitica sigma=0.1 s=1 M=0.3151 erro= 36.98% t=703s
+[ruido] analitica sigma=0.1 s=3 M=0.7680 erro= 53.61% t=695s
+[ruido] analitica sigma=0.1 s=4 M=0.3098 erro= 38.04% t=681s
+[coloc]         n_col=8000 s=4 M=0.5040 erro=  0.81% t=3030s
+[coloc]         n_col=8000 s=0 M=0.5335 erro=  6.69% t=3119s
+[coloc]         n_col=8000 s=1 M=0.5005 erro=  0.09% t=3125s
+[coloc]         n_col=8000 s=3 M=0.5140 erro=  2.81% t=3130s
+[coloc]         n_col=8000 s=2 M=0.5408 erro=  8.15% t=3206s
+[eps  ]    eps=0.001 lam=0 s=0 M=0.5233 erro=  4.66% t=668s
+[eps  ]    eps=0.001 lam=0 s=2 M=0.5820 erro= 16.40% t=636s
+[eps  ]    eps=0.001 lam=0 s=1 M=0.8062 erro= 61.24% t=675s
+[eps  ]    eps=0.001 lam=0 s=3 M=0.6529 erro= 30.58% t=642s
+[eps  ]    eps=0.001 lam=0 s=4 M=0.5207 erro=  4.15% t=660s
+[eps  ]   eps=0.0025 lam=0 s=1 M=0.5437 erro=  8.73% t=596s
+[eps  ]     eps=0.0 lam=10 s=1 M=0.4480 erro= 10.40% t=202s
+[eps  ]   eps=0.0025 lam=0 s=2 M=0.5284 erro=  5.67% t=616s
+[eps  ]    eps=0.005 lam=0 s=4 M=0.5812 erro= 16.24% t=568s
+[eps  ]   eps=0.0025 lam=0 s=0 M=0.5256 erro=  5.12% t=728s
+[eps  ]   eps=0.0025 lam=0 s=4 M=0.5364 erro=  7.28% t=653s
+[eps  ]    eps=0.005 lam=0 s=3 M=0.5392 erro=  7.83% t=615s
+[eps  ]     eps=0.0 lam=10 s=0 M=0.5183 erro=  3.67% t=269s
+[eps  ]   eps=0.0025 lam=0 s=3 M=0.5190 erro=  3.79% t=702s
+[eps  ]    eps=0.005 lam=0 s=0 M=0.5456 erro=  9.12% t=691s
+[eps  ]     eps=0.0 lam=10 s=2 M=0.5183 erro=  3.66% t=283s
+[eps  ]    eps=0.005 lam=0 s=1 M=0.5687 erro= 13.74% t=716s
+[eps  ]     eps=0.0 lam=10 s=3 M=0.4750 erro=  5.00% t=274s
+[eps  ]    eps=0.005 lam=0 s=2 M=0.5656 erro= 13.11% t=713s
+[eps  ]     eps=0.0 lam=10 s=4 M=0.4830 erro=  3.40% t=271s
+[eps  ]     eps=0.01 lam=0 s=1 M=0.6267 erro= 25.34% t=573s
+[eps  ]     eps=0.01 lam=0 s=2 M=0.6100 erro= 22.00% t=598s
+[eps  ]     eps=0.01 lam=0 s=0 M=0.5943 erro= 18.87% t=696s
+[eps  ]     eps=0.01 lam=0 s=3 M=0.5786 erro= 15.71% t=604s
+[eps  ]     eps=0.01 lam=0 s=4 M=0.6404 erro= 28.08% t=581s
+[eps  ]   eps=0.001 lam=10 s=3 M=0.4780 erro=  4.41% t=515s
+[eps  ]   eps=0.001 lam=10 s=1 M=0.4744 erro=  5.12% t=593s
+[eps  ]   eps=0.005 lam=10 s=0 M=0.5744 erro= 14.88% t=497s
+[eps  ]   eps=0.001 lam=10 s=2 M=0.5194 erro=  3.87% t=600s
+[eps  ]  eps=0.0025 lam=10 s=0 M=0.5390 erro=  7.81% t=578s
+[eps  ]   eps=0.001 lam=10 s=0 M=0.5131 erro=  2.61% t=702s
+[eps  ]  eps=0.0025 lam=10 s=2 M=0.5315 erro=  6.31% t=641s
+[eps  ]  eps=0.0025 lam=10 s=1 M=0.4891 erro=  2.19% t=650s
+[eps  ]    eps=0.01 lam=10 s=0 M=0.5947 erro= 18.94% t=536s
+[eps  ]  eps=0.0025 lam=10 s=4 M=0.4943 erro=  1.14% t=650s
+[eps  ]  eps=0.0025 lam=10 s=3 M=0.5079 erro=  1.59% t=671s
+[eps  ]    eps=0.01 lam=10 s=1 M=0.4916 erro=  1.69% t=558s
+[eps  ]   eps=0.001 lam=10 s=4 M=0.4907 erro=  1.86% t=766s
+[eps  ]   eps=0.005 lam=10 s=2 M=0.5996 erro= 19.93% t=660s
+[eps  ]   eps=0.005 lam=10 s=4 M=0.5511 erro= 10.21% t=648s
+[eps  ]   eps=0.005 lam=10 s=3 M=0.5428 erro=  8.56% t=721s
+[eps  ]    eps=0.01 lam=10 s=3 M=0.6144 erro= 22.89% t=649s
+[eps  ]   eps=0.005 lam=10 s=1 M=0.5316 erro=  6.31% t=775s
+[eps  ]    eps=0.01 lam=10 s=4 M=0.5411 erro=  8.23% t=646s
+[eps  ]    eps=0.01 lam=10 s=2 M=0.6002 erro= 20.03% t=774s
+[arq  ]               4x32 s=0 M=0.5390 erro=  7.81% t=543s
+[arq  ]               4x32 s=2 M=0.5315 erro=  6.31% t=597s
+[ativ ]               tanh s=3 M=0.5079 erro=  1.59% t=475s
+[arq  ]               4x32 s=4 M=0.4943 erro=  1.14% t=668s
+[arq  ]               4x32 s=1 M=0.4891 erro=  2.19% t=710s
+[ativ ]               tanh s=0 M=0.5390 erro=  7.81% t=659s
+[arq  ]               4x32 s=3 M=0.5079 erro=  1.59% t=709s
+[ativ ]               tanh s=1 M=0.4891 erro=  2.19% t=629s
+[ativ ]               tanh s=2 M=0.5315 erro=  6.31% t=623s
+[ativ ]               tanh s=4 M=0.4943 erro=  1.14% t=615s
+[ativ ]                sin s=0 M=0.5052 erro=  1.04% t=614s
+[ativ ]                sin s=4 M=0.4741 erro=  5.18% t=673s
+[ativ ]                sin s=3 M=0.4951 erro=  0.99% t=715s
+[ativ ]               relu s=2 M=0.5284 erro=  5.68% t=361s
+[ativ ]                sin s=1 M=0.4846 erro=  3.08% t=804s
+[ativ ]                sin s=2 M=0.5228 erro=  4.57% t=807s
+[ativ ]               relu s=0 M=0.4888 erro=  2.24% t=539s
+[ativ ]               relu s=1 M=0.4968 erro=  0.63% t=471s
+[coloc]         n_col=2000 s=0 M=0.5390 erro=  7.81% t=444s
+[ativ ]               relu s=3 M=0.5331 erro=  6.63% t=468s
+[coloc]         n_col=2000 s=1 M=0.4891 erro=  2.19% t=508s
+[coloc]         n_col=2000 s=2 M=0.5315 erro=  6.31% t=537s
+[coloc]         n_col=2000 s=3 M=0.5079 erro=  1.59% t=569s
+[coloc]         n_col=2000 s=4 M=0.4943 erro=  1.14% t=548s
+[obs  ]           n_obs=50 s=0 M=0.4314 erro= 13.73% t=573s
+[obs  ]           n_obs=50 s=1 M=0.6300 erro= 26.00% t=538s
+[obs  ]           n_obs=50 s=2 M=0.4424 erro= 11.51% t=525s
+[ativ ]               silu s=0 M=0.5451 erro=  9.02% t=1188s
+[ativ ]               relu s=4 M=0.4926 erro=  1.48% t=761s
+[obs  ]           n_obs=50 s=3 M=0.5606 erro= 12.11% t=578s
+[obs  ]           n_obs=50 s=4 M=0.4634 erro=  7.32% t=571s
+[ativ ]               silu s=2 M=0.5393 erro=  7.86% t=1307s
+[obs  ]          n_obs=200 s=2 M=0.5315 erro=  6.31% t=597s
+[obs  ]          n_obs=200 s=0 M=0.5390 erro=  7.81% t=671s
+[obs  ]          n_obs=200 s=1 M=0.4891 erro=  2.19% t=680s
+[obs  ]         n_obs=1000 s=0 M=0.5229 erro=  4.59% t=515s
+[obs  ]          n_obs=200 s=3 M=0.5079 erro=  1.59% t=607s
+[ativ ]               silu s=1 M=0.4648 erro=  7.05% t=1489s
+[obs  ]          n_obs=200 s=4 M=0.4943 erro=  1.14% t=679s
+[ativ ]               silu s=4 M=0.4909 erro=  1.82% t=1452s
+[ativ ]               silu s=3 M=0.5227 erro=  4.55% t=1543s
+[obs  ]         n_obs=1000 s=2 M=0.5061 erro=  1.22% t=647s
+[obs  ]         n_obs=1000 s=1 M=0.5423 erro=  8.46% t=684s
+[obs  ]         n_obs=1000 s=3 M=0.5324 erro=  6.48% t=655s
+[peso ]           w_r=0.01 s=2 M=0.5580 erro= 11.60% t=532s
+[peso ]           w_r=0.01 s=1 M=0.4838 erro=  3.24% t=583s
+[peso ]           w_r=0.01 s=0 M=0.5375 erro=  7.49% t=623s
+[obs  ]         n_obs=1000 s=4 M=0.5533 erro= 10.66% t=731s
+[peso ]           w_r=0.01 s=3 M=0.5024 erro=  0.47% t=668s
+[peso ]            w_r=0.1 s=0 M=0.5373 erro=  7.47% t=628s
+[peso ]           w_r=0.01 s=4 M=0.4874 erro=  2.53% t=690s
+[peso ]            w_r=0.1 s=1 M=0.4836 erro=  3.27% t=630s
+[arq  ]               2x16 s=1 M=0.4677 erro=  6.45% t=223s
+[peso ]              w_r=1 s=0 M=0.5390 erro=  7.81% t=534s
+[arq  ]               2x16 s=0 M=0.4755 erro=  4.89% t=264s
+[peso ]            w_r=0.1 s=4 M=0.4796 erro=  4.08% t=603s
+[peso ]            w_r=0.1 s=3 M=0.5051 erro=  1.01% t=628s
+[arq  ]               2x16 s=3 M=0.5245 erro=  4.90% t=170s
+[arq  ]               2x16 s=2 M=0.5305 erro=  6.09% t=223s
+[peso ]            w_r=0.1 s=2 M=0.5356 erro=  7.11% t=652s
+[peso ]              w_r=1 s=2 M=0.5315 erro=  6.31% t=560s
+[arq  ]               2x16 s=4 M=0.5218 erro=  4.35% t=173s
+[peso ]              w_r=1 s=1 M=0.4891 erro=  2.19% t=589s
+[peso ]              w_r=1 s=4 M=0.4943 erro=  1.14% t=515s
+[peso ]             w_r=10 s=2 M=0.5275 erro=  5.49% t=425s
+[coloc]          n_col=500 s=0 M=0.5467 erro=  9.34% t=154s
+[peso ]             w_r=10 s=0 M=0.5342 erro=  6.84% t=519s
+[coloc]          n_col=500 s=4 M=0.4911 erro=  1.77% t=116s
+[peso ]             w_r=10 s=4 M=0.5064 erro=  1.27% t=419s
+[peso ]              w_r=1 s=3 M=0.5079 erro=  1.59% t=551s
+[coloc]          n_col=500 s=3 M=0.5308 erro=  6.16% t=121s
+[coloc]          n_col=500 s=2 M=0.5144 erro=  2.88% t=138s
+[coloc]          n_col=500 s=1 M=0.5060 erro=  1.20% t=164s
+[peso ]             w_r=10 s=3 M=0.5271 erro=  5.42% t=436s
+[peso ]             w_r=10 s=1 M=0.5046 erro=  0.93% t=462s
+tempo total: 108.5 min

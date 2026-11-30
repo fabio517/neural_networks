@@ -44,7 +44,7 @@
 \maketitle
 
 \begin{abstract}
-Uma rede neural informada pela física (PINN) em PyTorch estima a razão de viscosidades $M=\mu_w/\mu_o$ (valor verdadeiro $\Mv=0{,}5$) da equação de Buckley--Leverett, a partir de observações ruidosas de saturação geradas por um solver de volumes finitos (problema não-linear, com choque). Caso base (200 observações, $\sigma=0{,}01$): erro relativo de 2--4\,\% em $M$. A PINN falha com ruído $\sigma\ge0{,}05$ (26--63\,\%), com apenas 50 observações (20\,\%) e com a forma hiperbólica pura sem tratamento do choque (27\,\%); a ponderação do resíduo por $1/(1+\lambda|S_x|)$ corrige este último caso (3,5\,\%). Arquitetura, ativação, nº de pontos de colocação e peso da física pouco importam (1,5--4\,\%). Mínimos quadrados sobre o próprio solver acertam $<1\,\%$ em 0,1\,s, cerca de 500$\times$ mais rápido.
+Uma rede neural informada pela física (PINN) em PyTorch estima a razão de viscosidades $M=\mu_w/\mu_o$ (valor verdadeiro $\Mv=0{,}5$) da equação de Buckley--Leverett, a partir de observações ruidosas de saturação geradas por um solver de volumes finitos (problema não-linear, com choque). Caso base (200 observações, $\sigma=0{,}01$, 5 sementes): erro relativo de $3{,}8\pm3{,}0\,\%$ em $M$. A PINN falha com ruído $\sigma\ge0{,}05$ (15--56\,\%), com apenas 50 observações (14\,\%) e com a forma hiperbólica pura sem tratamento do choque (23\,\%); a ponderação do resíduo por $1/(1+\lambda|S_x|)$ corrige este último caso (5,2\,\%). Arquitetura, ativação, nº de pontos de colocação e peso da física pouco importam (3--6\,\%). Mínimos quadrados sobre o próprio solver acertam $<1\,\%$ em 0,3\,s, duas ordens de grandeza mais rápido.
 \end{abstract}
 
 {\setcounter{tocdepth}{1}\tableofcontents}
@@ -149,14 +149,14 @@ cada termo um EQM, com $w_d=100$, $w_r=w_{ic}=w_{bc}=1$.
 \subsection{Treino}
 \begin{itemize}
   \item 1500 épocas de \textbf{aquecimento} só com dados/CI/CC ($M$ congelado): a rede aprende o campo antes de a física puxar $M$.
-  \item Adam, lr $10^{-3}$ com decaimento exponencial até $10^{-4}$; lr de $\log M$: $3\times10^{-3}$; 6000 épocas, \textit{batch} completo.
+  \item Adam, lr $10^{-3}$ com decaimento exponencial até $10^{-4}$; lr de $\log M$: $3\times10^{-3}$; 12000 épocas, \textit{batch} completo.
   \item 2000 pontos de colocação em $t\ge0{,}05$ (evita o canto singular $(0,0)$), reamostrados a cada 200 épocas.
 \end{itemize}
 A calibração deste desenho partiu de um desenho inicial ($w_d=1$, $\varepsilon=0{,}005$) que dava $\Mh=0{,}12$: a rede abandonava os dados. Aumentar $w_d$ e o aquecimento levou a 0,58; decaimento do lr, colocação em $t\ge0{,}05$ e $\lambda=10$ levaram a 0,522 (README, semente 0).
 
 %=====================================================================
 \section{Experimentos}
-Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 observações, 4$\times$32, $\tanh$, $\varepsilon=0{,}0025$, $\lambda=10$). Modo \texttt{--rapido}: 6000 épocas, 2 sementes (3 no estudo de ruído); média $\pm$ desvio do erro relativo em $M$.
+Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 observações, 4$\times$32, $\tanh$, $\varepsilon=0{,}0025$, $\lambda=10$). Modo completo: 12000 épocas, 5 sementes por configuração (175 treinos); média $\pm$ desvio do erro relativo em $M$.
 
 \begin{itemize}
   \item \textbf{Ruído:} $\sigma\in\{0;\,0{,}01;\,0{,}05;\,0{,}1\}$, dados numéricos e analíticos; comparação com mínimos quadrados + solver.
@@ -181,7 +181,7 @@ Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 o
     \includegraphics[width=\textwidth]{p2_perdas.pdf}
     \caption{Termos da perda, $\sigma=0{,}01$.}
   \end{subfigure}
-  \caption{Dinâmica do treino. (a)~$M$ fica em $M_0=1$ durante o aquecimento (faixa bege) e, liberado, cai rapidamente para perto de $\Mv=0{,}5$ com $\sigma\le0{,}01$. Com $\sigma=0{,}05$ oscila entre 0,53 e 0,63; com $\sigma=0{,}1$ sobe para 0,9--1,2 e não converge. (b)~O EQM dos dados cai até $\approx10^{-4}=\sigma^2$ (ajuste no nível do ruído). O resíduo oscila a cada reamostragem dos pontos de colocação. A CI piora depois do aquecimento: a física disputa com ela perto do canto $(0,0)$.}
+  \caption{Dinâmica do treino. (a)~$M$ fica em $M_0=1$ durante o aquecimento (faixa bege) e, liberado, cai rapidamente para perto de $\Mv=0{,}5$ com $\sigma\le0{,}01$. Com $\sigma=0{,}05$ sobe e oscila entre 0,6 e 0,9; com $\sigma=0{,}1$ oscila entre 0,6 e 1,3 e depois despenca abaixo de 0,4 (termina em 0,14): não converge. (b)~O EQM dos dados cai até $\approx10^{-4}=\sigma^2$ (ajuste no nível do ruído). O resíduo oscila a cada reamostragem dos pontos de colocação. A CI piora depois do aquecimento: a física disputa com ela perto do canto $(0,0)$.}
   \label{fig:treino}
 \end{figure}
 
@@ -211,7 +211,7 @@ Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 o
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{p2_ruido_erroM.pdf}
-  \caption{Esquerda: erro em $M$ (escala log) contra $\sigma$, 3 sementes. A PINN fica em 3--5\,\% para $\sigma\le0{,}01$ e salta para 25--63\,\% com $\sigma\ge0{,}05$. Mínimos quadrados + solver (dados numéricos) ficam, em média, abaixo de 1\,\% em todos os níveis. Direita: tempo por estimativa, cerca de 50\,s para a PINN e 0,1\,s para o ajuste híbrido (escala log).}
+  \caption{Esquerda: erro em $M$ (escala log) contra $\sigma$, 5 sementes. A PINN fica em 4--6\,\% para $\sigma\le0{,}01$ e sobe para 15--22\,\% com $\sigma=0{,}05$ e 48--56\,\% com $\sigma=0{,}1$. Mínimos quadrados + solver (dados numéricos) ficam, em média, abaixo de 1\,\% em todos os níveis. Direita: tempo por estimativa (escala log), 0,2--0,3\,s para o ajuste híbrido. Os 700--800\,s da PINN foram medidos com 20 treinos simultâneos na CPU; isolado, um treino de 12000 épocas leva $\approx85$\,s na CPU (1 thread) ou $\approx49$\,s na GPU (Tab.~\ref{tab:bench}).}
   \label{fig:ruido}
 \end{figure}
 
@@ -220,7 +220,7 @@ Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 o
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.72\textwidth]{p2_eps.pdf}
-  \caption{Erro em $M$ contra $\varepsilon$, sem (cinza) e com (azul) ponderação do choque. Sem ponderação, $\varepsilon=0$ e $0{,}001$ falham (27 e 40\,\%). Com $\lambda=10$ o erro cai para 2--4\,\% até $\varepsilon=0{,}0025$. Com $\varepsilon\ge0{,}005$ a viscosidade artificial distorce a física e enviesa $M$ para cima nos dois casos (22\,\% com $\varepsilon=0{,}01$).}
+  \caption{Erro em $M$ contra $\varepsilon$, sem (cinza) e com (azul) ponderação do choque. Sem ponderação, $\varepsilon=0$ e $0{,}001$ falham (23\,\% nos dois, $\Mh\approx0{,}62$). Com $\lambda=10$ o erro cai para 3,6--5,2\,\% até $\varepsilon=0{,}0025$. Com $\varepsilon\ge0{,}005$ a viscosidade artificial distorce a física e enviesa $M$ para cima nos dois casos (12\,\% com $\varepsilon=0{,}005$; 14--22\,\% com $\varepsilon=0{,}01$).}
   \label{fig:eps}
 \end{figure}
 
@@ -232,72 +232,116 @@ Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 o
   \begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{p2_ativ.pdf}\caption{}\end{subfigure}\\[2pt]
   \begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{p2_coloc.pdf}\caption{}\end{subfigure}\hfill
   \begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{p2_peso.pdf}\caption{}\end{subfigure}
-  \caption{Fatores que pouco importam (barras: média; pontos: sementes; escala log). (a)~Arquitetura: 2,4--3,6\,\%; a rede 6$\times$64 custa 3,7$\times$ mais tempo sem ganho. (b)~Ativação: 1,6--3,0\,\%; a ReLU não falhou. (c)~Pontos de colocação: 2,4--4,1\,\%. (d)~Peso da física $w_r$ de 0,01 a 10: 2,2--3,2\,\%. Em todos, a diferença entre as duas sementes é maior que a diferença entre as opções.}
+  \caption{Fatores que pouco importam (barras: média; pontos: sementes; escala log). (a)~Arquitetura: 3,7--5,3\,\%; a rede 6$\times$64 custa 3,7$\times$ mais tempo que a 4$\times$32 sem ganho. (b)~Ativação: 3,0--6,1\,\%; a ReLU não falhou (3,3\,\%) e a SiLU foi a pior ($6{,}1\pm2{,}9\,\%$). (c)~Pontos de colocação: 3,7--4,3\,\%. (d)~Peso da física $w_r$ de 0,01 a 10: 3,8--5,1\,\%. Em todos, o desvio entre sementes ($\approx3$ pontos percentuais) é da ordem da diferença entre as opções.}
   \label{fig:sens}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{p2_obs.pdf}
-  \caption{Número de observações. Com 50 pontos as duas sementes erram $\approx20$\,\% (falha); com 200, 2,4\,\%; com 1000, 5,7\,\%, que não melhora sobre 200 (com 2 sementes, dentro da dispersão).}
+  \caption{Número de observações. Com 50 pontos o erro é $14\pm7$\,\% (7 a 26\,\% entre sementes; falha); com 200, 3,8\,\%; com 1000, $6{,}3\pm3{,}6$\,\%. Mesmo com 5 sementes, 1000 observações não melhoram sobre 200.}
   \label{fig:obs}
 \end{figure}
 
 \subsection{Resumo}
 
 \begin{table}[H]
-  \centering\small
-  \caption{Erro relativo em $M$ (média $\pm$ desvio entre sementes) e tempo médio por treino. $n$: nº de sementes. Base: dados numéricos, $\sigma=0{,}01$, 200 obs., 4$\times$32, $\tanh$, $\varepsilon=0{,}0025$, $\lambda=10$.}
+  \centering\footnotesize
+  \caption{Erro relativo em $M$ (média $\pm$ desvio entre sementes) e tempo médio por treino (medido com 20 treinos simultâneos na CPU, 1 thread cada; serve só para comparar configurações). $n$: nº de sementes. Base: dados numéricos, $\sigma=0{,}01$, 200 obs., 4$\times$32, $\tanh$, $\varepsilon=0{,}0025$, $\lambda=10$.}
   \label{tab:resumo}
   \begin{tabular}{llrrr}
     \toprule
     estudo & configuração & erro em $M$ (\%) & tempo (s) & $n$ \\
     \midrule
-    ruído (numérica) & $\sigma=0$ / $0{,}01$ & $2{,}9\pm1{,}0$ / $4{,}2\pm3{,}8$ & 48 / 49 & 3 \\
-                     & $\sigma=0{,}05$ / $0{,}1$ & $26\pm11$ / $63\pm51$ & 49 / 50 & 3 \\
-    ruído (analítica) & $\sigma=0$ / $0{,}01$ & $5{,}2\pm2{,}4$ / $4{,}7\pm4{,}3$ & 50 / 50 & 3 \\
-                      & $\sigma=0{,}05$ / $0{,}1$ & $25\pm14$ / $30\pm45$ & 50 / 50 & 3 \\
-    mín. quadrados + solver & dados numéricos, todos $\sigma$ & $<1$ (média) & 0,1 & 3 \\
-                            & dados analíticos & $\approx4$ & 0,1 & 3 \\
+    ruído (numérica) & $\sigma=0$ / $0{,}01$ & $4{,}1\pm1{,}4$ / $3{,}8\pm3{,}0$ & 807 / 819 & 5 \\
+                     & $\sigma=0{,}05$ / $0{,}1$ & $22\pm16$ / $56\pm11$ & 730 / 687 & 5 \\
+    ruído (analítica) & $\sigma=0$ / $0{,}01$ & $4{,}4\pm2{,}0$ / $6{,}2\pm3{,}9$ & 685 / 709 & 5 \\
+                      & $\sigma=0{,}05$ / $0{,}1$ & $15\pm7$ / $48\pm21$ & 685 / 678 & 5 \\
+    mín. quadrados + solver & dados numéricos, todos $\sigma$ & $<1$ (média) & 0,2--0,3 & 5 \\
+                            & dados analíticos & 3--4 & 0,2--0,3 & 5 \\
     \midrule
-    choque & $\varepsilon=0$, $\lambda=0$ / $\lambda=10$ & $26{,}9\pm11{,}2$ / $3{,}5\pm4{,}5$ & 27 / 27 & 2 \\
-           & $\varepsilon=0{,}0025$, $\lambda=0$ / $\lambda=10$ & $7{,}0\pm0{,}2$ / $2{,}4\pm2{,}9$ & 49 / 50 & 2 \\
-           & $\varepsilon=0{,}01$, $\lambda=0$ / $\lambda=10$ & $23{,}4\pm4{,}6$ / $22{,}1\pm6{,}8$ & 48 / 51 & 2 \\
+    choque & $\varepsilon=0$, $\lambda=0$ / $\lambda=10$ & $23{,}2\pm12{,}3$ / $5{,}2\pm3{,}0$ & 298 / 260 & 5 \\
+           & $\varepsilon=0{,}0025$, $\lambda=0$ / $\lambda=10$ & $6{,}1\pm1{,}9$ / $3{,}8\pm3{,}0$ & 659 / 638 & 5 \\
+           & $\varepsilon=0{,}01$, $\lambda=0$ / $\lambda=10$ & $22{,}0\pm4{,}9$ / $14{,}4\pm9{,}0$ & 610 / 633 & 5 \\
     \midrule
-    arquitetura & 2$\times$16 / 4$\times$32 / 6$\times$64 & 2,8 / 2,4 / 3,6 & 23 / 48 / 175 & 2 \\
-    ativação & $\tanh$ / $\sin$ / SiLU / ReLU & 2,4 / 2,6 / 3,0 / 1,6 & 47 / 56 / 101 / 50 & 2 \\
-    colocação & 500 / 2000 / 8000 & 4,0 / 2,4 / 4,1 & 28 / 50 / 196 & 2 \\
-    peso $w_r$ & 0,01 / 0,1 / 1 / 10 & 2,3 / 2,2 / 2,4 / 3,2 & 48--50 & 2 \\
-    observações & 50 / 200 / 1000 & $19{,}9$ / $2{,}4$ / $5{,}7$ & 49 / 49 / 50 & 2 \\
+    arquitetura & 2$\times$16 / 4$\times$32 / 6$\times$64 & 5,3 / 3,8 / 3,7 & 211 / 645 / 2368 & 5 \\
+    ativação & $\tanh$ / $\sin$ / SiLU / ReLU & 3,8 / 3,0 / 6,1 / 3,3 & 600 / 723 / 1396 / 520 & 5 \\
+    colocação & 500 / 2000 / 8000 & 4,3 / 3,8 / 3,7 & 139 / 521 / 3122 & 5 \\
+    peso $w_r$ & 0,01 / 0,1 / 1 / 10 & 5,1 / 4,6 / 3,8 / 4,0 & 452--628 & 5 \\
+    observações & 50 / 200 / 1000 & $14{,}1$ / $3{,}8$ / $6{,}3$ & 557 / 647 / 646 & 5 \\
     \bottomrule
   \end{tabular}
 \end{table}
+
+\subsection{Máquina e tempo de treinamento}\label{sec:maquina}
+Todos os treinos do modo completo rodaram na máquina da Tab.~\ref{tab:maquina}.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Máquina usada no treinamento.}
+  \label{tab:maquina}
+  \begin{tabular}{ll}
+    \toprule
+    CPU & Intel Core i9-12900 (12ª geração): 16 núcleos (8 P + 8 E), 24 threads, até 5,1\,GHz \\
+    GPU & NVIDIA GeForce RTX 3060, 12\,GB, driver 595.99 \\
+    Memória & 62\,GB de RAM \\
+    Sistema & Ubuntu 24.04.5 LTS, kernel Linux 7.0 \\
+    Software & Python 3.12.3, PyTorch 2.15.0 (CUDA 13.2), precisão simples (float32) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Campanha completa.} Os 175 treinos rodaram na CPU, em 20 processos simultâneos de 1 thread, e levaram \textbf{1\,h\,48\,min} de relógio. Com 20 processos disputando 16 núcleos, cada treino ficou $\approx7{,}5\times$ mais lento que isolado (600--800\,s no caso base, contra 85\,s), o que explica os tempos da Fig.~\ref{fig:ruido} e da Tab.~\ref{tab:resumo}.
+
+\textbf{GPU contra CPU.} Para comparar os dispositivos sem disputa, um mesmo treino (dados numéricos, $\sigma=0{,}01$, semente 0, 12000 épocas) foi repetido isoladamente na GPU e na CPU com 1 e 8 threads (\texttt{bench/bench\_dispositivo.py}, Tab.~\ref{tab:bench}).
+
+\begin{table}[H]
+  \centering\small
+  \caption{Tempo de um treino isolado de 12000 épocas (semente 0). $\Mh$ é o mesmo nos três dispositivos até a 3ª casa decimal.}
+  \label{tab:bench}
+  \begin{tabular}{lrrrr}
+    \toprule
+    configuração & GPU RTX 3060 & CPU, 1 thread & CPU, 8 threads & $\Mh$ \\
+    \midrule
+    4$\times$32, 2000 col. (base) & 49\,s & 85\,s & 77\,s & 0,539 \\
+    6$\times$64, 2000 col.        & 60\,s & 283\,s & 160\,s & 0,544 \\
+    4$\times$32, 8000 col.        & 49\,s & 293\,s & 157\,s & 0,534 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item No caso base a GPU é só $1{,}7\times$ mais rápida que 1 thread de CPU. A rede é pequena (4$\times$32, $\approx3$\,mil parâmetros) e o tempo da GPU é dominado pelo custo fixo de lançar os \textit{kernels} a cada época, não pela conta: o tempo quase não muda ao quadruplicar os pontos de colocação (49\,s nos dois casos).
+  \item Quando o problema cresce (rede 6$\times$64 ou 8000 pontos de colocação) a GPU passa a ganhar $\approx5$--$6\times$ de 1 thread e $\approx3\times$ de 8 threads.
+  \item Mais threads ajudam pouco no caso base (85 $\to$ 77\,s): o paralelismo dentro de um treino pequeno não compensa. Por isso a campanha paraleliza \emph{entre} treinos.
+  \item Para a campanha inteira, a GPU roda um treino por vez: $175\times\approx50$\,s $\approx$ \textbf{2,4\,h}, contra 1,8\,h dos 20 processos na CPU e $\approx5$\,h de um único processo de 1 thread. Para este problema pequeno, a CPU com vários processos foi a melhor opção; a GPU compensaria com redes maiores ou mais pontos de colocação, ou rodando vários treinos ao mesmo tempo nela (não testado).
+\end{itemize}
 
 %=====================================================================
 \section{Discussão}
 
 \textbf{Sucessos}
 \begin{itemize}
-  \item Com $\sigma\le0{,}01$ e 200 observações a PINN recupera $M$ com 3--4\,\% de erro, partindo de $M_0=1$ (Figs.~\ref{fig:treino}, \ref{fig:ruido}). O campo e a posição do choque também saem corretos (Figs.~\ref{fig:superficie}, \ref{fig:perfis}).
-  \item A forma hiperbólica pura ($\varepsilon=0$) falha sem tratamento do choque, como relatado por Fuks \& Tchelepi (2020). A ponderação $1/(1+\lambda|S_x|)$ resolve: $27\to3{,}5\,\%$ (Fig.~\ref{fig:eps}).
+  \item Com $\sigma\le0{,}01$ e 200 observações a PINN recupera $M$ com $\approx4$\,\% de erro ($3{,}8\pm3{,}0\,\%$, 5 sementes), partindo de $M_0=1$ (Figs.~\ref{fig:treino}, \ref{fig:ruido}). O campo e a posição do choque também saem corretos (Figs.~\ref{fig:superficie}, \ref{fig:perfis}).
+  \item A forma hiperbólica pura ($\varepsilon=0$) falha sem tratamento do choque, como relatado por Fuks \& Tchelepi (2020). A ponderação $1/(1+\lambda|S_x|)$ resolve: $23\to5{,}2\,\%$ (Fig.~\ref{fig:eps}).
   \item O resultado é robusto a arquitetura, ativação, colocação e $w_r$ (Fig.~\ref{fig:sens}).
   \item Os dados vêm de um solver numérico e o problema é não-linear, com choque: é o cenário que o enunciado valoriza com nota extra.
 \end{itemize}
 
 \textbf{Falhas}
 \begin{itemize}
-  \item Ruído $\sigma\ge0{,}05$: erro de 26--63\,\%, com $M$ oscilando sem convergir (Fig.~\ref{fig:treino}a). O ruído passa a ser comparável ao patamar do leque (Fig.~\ref{fig:dados}b).
-  \item 50 observações não bastam (20\,\%).
-  \item $\varepsilon$ grande enviesa $M$ (22--23\,\% com $\varepsilon=0{,}01$): a EDP regularizada já não é a equação dos dados.
+  \item Ruído $\sigma\ge0{,}05$: erro de 15--22\,\% com $\sigma=0{,}05$ e 48--56\,\% com $\sigma=0{,}1$, com $M$ oscilando sem convergir (Fig.~\ref{fig:treino}a). O ruído passa a ser comparável ao patamar do leque (Fig.~\ref{fig:dados}b).
+  \item 50 observações não bastam ($14\pm7$\,\%).
+  \item $\varepsilon$ grande enviesa $M$ (14--22\,\% com $\varepsilon=0{,}01$; 12\,\% já com $0{,}005$): a EDP regularizada já não é a equação dos dados.
 \end{itemize}
 
 \textbf{Resultado inesperado: a ReLU.} Esperava-se falha, pois $S_{xx}\equiv0$ (Fig.~\ref{fig:neuronio}c). Não houve: com $\varepsilon$ pequeno e o resíduo ponderado, o termo $\varepsilon S_{xx}$ pesa pouco, e $M$ é determinado por $S_t+f'S_x$, que só precisa de derivadas primeiras.
 
-\textbf{PINN contra mínimos quadrados.} O ajuste do solver aos dados acerta $<1\,\%$ em $\approx0{,}1$\,s, cerca de 500$\times$ mais rápido que a PINN ($\approx50$\,s). Com dados numéricos, porém, ele comete o ``crime inverso'': usa o mesmo solver que gerou os dados. Com dados analíticos (erro de modelo do solver) erra $\approx4$\,\%, o mesmo patamar da PINN. A vantagem da PINN é não precisar de um solver nem de malha; o custo é o tempo de treino.
+\textbf{PINN contra mínimos quadrados.} O ajuste do solver aos dados acerta $<1\,\%$ em $\approx0{,}3$\,s, duas ordens de grandeza mais rápido que a PINN (49--85\,s por treino isolado, Tab.~\ref{tab:bench}). Com dados numéricos, porém, ele comete o ``crime inverso'': usa o mesmo solver que gerou os dados. Com dados analíticos (erro de modelo do solver) erra 3--4\,\%, o mesmo patamar da PINN (4--6\,\%). A vantagem da PINN é não precisar de um solver nem de malha; o custo é o tempo de treino.
 
 \textbf{Limitações}
 \begin{itemize}
-  \item Só 2--3 sementes por configuração (modo \texttt{--rapido}): os desvios são grandes, e várias diferenças entre opções (Fig.~\ref{fig:sens}, Tab.~\ref{tab:resumo}) não são significativas. Ex.: 1000 observações (5,7\,\%) piores que 200 (2,4\,\%) é provavelmente ruído entre sementes.
+  \item Mesmo com 5 sementes os desvios são de $\approx3$ pontos percentuais, e várias diferenças entre opções (Fig.~\ref{fig:sens}, Tab.~\ref{tab:resumo}) não são significativas. Uma diferença que se manteve do modo rápido para o completo: 1000 observações ($6{,}3\pm3{,}6\,\%$) não são melhores que 200 ($3{,}8\pm3{,}0\,\%$).
   \item Um único parâmetro ($M$) estimado; expoente de Corey fixo em 2.
   \item Ruído gaussiano homoscedástico; dados reais de saturação são mais ruidosos perto do choque.
   \item Os hiperparâmetros ($w_d$, aquecimento, $\lambda$, $\varepsilon$) foram calibrados com a semente 0 do próprio caso base.
@@ -305,7 +349,6 @@ Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 o
 
 \textbf{Melhorias}
 \begin{itemize}
-  \item Rodar o modo completo do README (12000 épocas, 5 sementes).
   \item PINN em forma fraca/integral ou com ponderação adaptativa dos termos da perda, para tratar o choque sem $\varepsilon$ nem $\lambda$ ajustados à mão.
   \item Estimar também o expoente de Corey junto com $M$.
   \item Ruído heteroscedástico (maior no choque) e perda robusta.
@@ -314,7 +357,7 @@ Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 o
 %=====================================================================
 \section{Conclusões}
 \begin{itemize}
-  \item Uma PINN 4$\times$32 com $M$ treinável recupera $M$ com 3--4\,\% de erro a partir de 200 observações com $\sigma\le0{,}01$ geradas por solver numérico.
+  \item Uma PINN 4$\times$32 com $M$ treinável recupera $M$ com $\approx4$\,\% de erro (média de 5 sementes) a partir de 200 observações com $\sigma\le0{,}01$ geradas por solver numérico.
   \item O choque é a dificuldade central. Viscosidade artificial pequena mais a ponderação $1/(1+\lambda|S_x|)$ resolvem; $\varepsilon$ grande enviesa $M$.
   \item Os limites práticos estão nos dados (ruído $\ge0{,}05$, 50 observações), não na rede: arquitetura, ativação e pesos pouco importam.
   \item Quando há um solver confiável, mínimos quadrados são mais rápidos e precisos. A PINN compensa quando não há solver ou malha.
@@ -325,8 +368,9 @@ Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 o
 \begin{verbatim}
 cd projeto2
 pip install torch numpy scipy pandas matplotlib
-python experimentos.py --rapido          # modo do relatorio (~18 min)
-python experimentos.py                   # completo: 12000 epocas, 5 sementes
+python experimentos.py --rapido          # modo rapido: 6000 epocas, 2 sementes (~18 min)
+python experimentos.py                   # completo: 12000 epocas, 5 sementes (relatorio)
+CUDA_VISIBLE_DEVICES= PINN_DEVICE=cpu python experimentos.py --procs 20   # ~1h50 em 24 nucleos
 python experimentos.py --estudo ruido eps --sementes 5 --epocas 10000
 python experimentos.py --estudo figuras  # refaz as figuras a partir dos CSVs
 \end{verbatim}
