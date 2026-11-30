@@ -22,7 +22,7 @@
 \renewcommand{\abstractname}{Resumo}
 \captionsetup{font=small,labelfont=bf}
 \captionsetup[sub]{font=small}
-\graphicspath{{../figs/}}
+\graphicspath{{figs/}{../figs/}}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4pt}
 \setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
@@ -44,7 +44,7 @@
 \maketitle
 
 \begin{abstract}
-Uma rede neural informada pela física (PINN) em PyTorch estima a razão de viscosidades $M=\mu_w/\mu_o$ (valor verdadeiro $\Mv=0{,}5$) da equação de Buckley--Leverett, a partir de observações ruidosas de saturação geradas por um solver de volumes finitos (problema não-linear, com choque). Caso base (200 observações, $\sigma=0{,}01$, 5 sementes): erro relativo de $3{,}8\pm3{,}0\,\%$ em $M$. A PINN falha com ruído $\sigma\ge0{,}05$ (15--56\,\%), com apenas 50 observações (14\,\%) e com a forma hiperbólica pura sem tratamento do choque (23\,\%); a ponderação do resíduo por $1/(1+\lambda|S_x|)$ corrige este último caso (5,2\,\%). Arquitetura, ativação, nº de pontos de colocação e peso da física pouco importam (3--6\,\%). Mínimos quadrados sobre o próprio solver acertam $<1\,\%$ em 0,3\,s, duas ordens de grandeza mais rápido.
+Uma rede neural informada pela física (PINN) em PyTorch estima a razão de viscosidades $M=\mu_w/\mu_o$ (valor verdadeiro $\Mv=0{,}5$) da equação de Buckley--Leverett, a partir de observações ruidosas de saturação geradas por um solver de volumes finitos (problema não-linear, com choque). Caso base (200 observações, $\sigma=0{,}01$, 5 sementes): erro relativo de $3{,}8\pm3{,}0\,\%$ em $M$. Com ruído $\sigma\ge0{,}05$ o desenho base falha (15--56\,\%); trocar o EQM dos dados por uma perda robusta ($|e|$) e usar 1000 observações reduz o erro para $10\pm8\,\%$ ($\sigma=0{,}05$) e $19\pm6\,\%$ ($\sigma=0{,}1$). A PINN também falha com apenas 50 observações (14\,\%) e com a forma hiperbólica pura sem tratamento do choque (23\,\%); a ponderação do resíduo por $1/(1+\lambda|S_x|)$ corrige este último caso (5,2\,\%). Arquitetura, ativação, nº de pontos de colocação e peso da física pouco importam (3--6\,\%). Mínimos quadrados sobre o próprio solver acertam $<1\,\%$ em 0,3\,s, duas ordens de grandeza mais rápido.
 \end{abstract}
 
 {\setcounter{tocdepth}{1}\tableofcontents}
@@ -140,11 +140,21 @@ Resíduo com viscosidade artificial $\varepsilon$ e ponderação do choque:
 \end{equation}
 com o peso $1/(1+\lambda|S_x|)$ fora do grafo de gradientes. Ele reduz a influência dos pontos sobre o choque, onde a forma forte da EDP não vale. A perda total é
 \begin{equation}
-  \mathcal L(\theta,M) = w_d\,\mathcal L_{\text{dados}} + w_r\,\mathcal L_{\text{física}} + w_{ic}\,\mathcal L_{\text{CI}} + w_{bc}\,\mathcal L_{\text{CC}},\qquad
-  \mathcal L_{\text{física}} = \frac1{N_r}\sum_{j=1}^{N_r} r_j^2,
+  \mathcal L(\theta,M) = w_d\,\mathcal L_{\text{dados}} + w_r\,\mathcal L_{\text{física}} + w_{ic}\,\mathcal L_{\text{CI}} + w_{bc}\,\mathcal L_{\text{CC}},
   \label{eq:perda}
 \end{equation}
-cada termo um EQM, com $w_d=100$, $w_r=w_{ic}=w_{bc}=1$.
+cada termo um EQM, com $w_d=100$ e $w_r=w_{ic}=w_{bc}=1$. Escrita por extenso, com $S_\theta$ a saída da rede de pesos $\theta$:
+\begin{equation}
+  \begin{split}
+  \mathcal L(\theta,M) ={}&
+  100\,\underbrace{\frac{1}{N_d}\sum_{i=1}^{N_d}\big(S_\theta(x_i,t_i)-s_i\big)^2}_{\text{dados},\ N_d=200}
+  + 1\,\underbrace{\frac{1}{N_r}\sum_{j=1}^{N_r}\left[\frac{S_t + f'(S;M)\,S_x - \varepsilon\,S_{xx}}{1+\lambda\,|S_x|}\right]_j^2}_{\text{física},\ N_r=2000}\\[4pt]
+  &+ 1\,\underbrace{\frac{1}{N_c}\sum_{k=1}^{N_c} S_\theta(x_k,0)^2}_{\text{CI},\ N_c=200}
+  + 1\,\underbrace{\frac{1}{N_c}\sum_{k=1}^{N_c}\big(S_\theta(0,t_k)-1\big)^2}_{\text{CC},\ N_c=200}.
+  \end{split}
+  \label{eq:perda_extenso}
+\end{equation}
+Só o termo de física contém $M$ (por $f'(S;M)$); os outros três atuam apenas sobre $\theta$. Logo $M$ recebe gradiente exclusivamente de $\mathcal L_{\text{física}}$, e durante o aquecimento (termo de física desligado) fica parado em $M_0$. O peso $w_d=100$ faz a rede priorizar os dados: com $\sigma=0{,}01$ o EQM dos dados estabiliza em $\sigma^2=10^{-4}$, e $100\sigma^2=10^{-2}$ fica acima do resíduo final ($\approx10^{-4}$, Fig.~\ref{fig:treino}b).
 
 \subsection{Treino}
 \begin{itemize}
@@ -215,6 +225,32 @@ Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 o
   \label{fig:ruido}
 \end{figure}
 
+\subsection{Contornando o ruído alto}\label{sec:contorno}
+\textbf{Por que falha.} Com $w_d=100$ o termo de dados domina a perda. Com $\sigma=0{,}05$ o menor EQM possível dos dados é $\sigma^2=2{,}5\times10^{-3}$, e $100\,\sigma^2=0{,}25$, três ordens de grandeza acima do resíduo típico. A rede reduz a perda perseguindo o ruído: a superfície passa a ondular entre as observações, $S_x$ e $S_t$ ficam distorcidas e o resíduo~\eqref{eq:residuo} só se anula com outro $M$. Como $M$ é o único elo com a física, o erro do campo vira erro em $M$.
+
+\textbf{Testes.} Seis variações em torno do caso base, com $\sigma\in\{0{,}05;\,0{,}1\}$, dados numéricos, 12000 épocas e 5 sementes (60 treinos, \texttt{apresentacao/testes\_ruido\_5sementes.py}): (i)~base; (ii)~$w_d=10$; (iii)~$w_d=1$; (iv)~1000 observações; (v)~perda robusta, $\mathcal L_{\text{dados}}=\frac1{N_d}\sum|S_\theta-s_i|$ com $w_d=10$; (vi)~perda robusta + 1000 observações. Também se registrou $\Mh$ na época 4000 (parada antecipada). O caso base reproduz os valores da Tab.~\ref{tab:resumo} (mesmos dados e sementes).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p2_ruido_contorno.pdf}
+  \caption{Erro em $M$ para cada tentativa (5 sementes). Barra: média; linha horizontal: $\pm$ desvio; traço vertical: mediana; círculos: sementes (cortados em 100\,\%). À direita de cada painel, média $\pm$ desvio. Abaixo da linha pontilhada, $\Mh$ lido na época 4000. Com $w_d=1$ uma semente diverge em cada nível (130\,\% e 178\,\%).}
+  \label{fig:contorno}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p2_ruido_contorno_M.pdf}
+  \caption{$\Mh$ ao longo do treino: mediana das 5 sementes (linha) e faixa entre a menor e a maior (sombra). Com $w_d=1$, $\Mh$ fica perto de 0,5 até $\approx$\,8000 épocas e depois uma semente dispara; a perda robusta com 1000 observações tem a faixa mais estreita nos dois níveis.}
+  \label{fig:contornoM}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Perda robusta + 1000 observações} é a melhor e a mais estável: $10\pm8\,\%$ ($\sigma=0{,}05$) e $19\pm6\,\%$ ($\sigma=0{,}1$), contra $22\pm16\,\%$ e $56\pm11\,\%$ do base. O $|e|$ dá a cada ponto um gradiente limitado, e mais observações fazem o ruído se cancelar na média.
+  \item Cada medida sozinha ajuda menos: perda robusta $13\pm9\,\%$ / $26\pm18\,\%$; 1000 observações $16\pm10\,\%$ / $34\pm29\,\%$.
+  \item \textbf{Reduzir $w_d$} melhora a mediana (9--15\,\%), mas não é estável: a média sobe por uma semente que diverge no fim do treino ($w_d=1$: $34\pm54\,\%$ e $50\pm72\,\%$). \textbf{Parar na época 4000} evita a divergência: $9\pm4\,\%$ ($w_d=10$) e $9\pm5\,\%$ ($w_d=1$) com $\sigma=0{,}05$; $15\pm11\,\%$ ($w_d=1$) com $\sigma=0{,}1$. Na prática isso exige um critério de parada sem conhecer $\Mv$ (por exemplo, validação em observações reservadas), que não foi testado.
+  \item Mesmo a melhor variante fica acima dos mínimos quadrados + solver ($<1\,\%$, Fig.~\ref{fig:ruido}).
+\end{itemize}
+
 \subsection{Choque: viscosidade artificial e ponderação}
 
 \begin{figure}[H]
@@ -257,6 +293,9 @@ Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 o
                      & $\sigma=0{,}05$ / $0{,}1$ & $22\pm16$ / $56\pm11$ & 730 / 687 & 5 \\
     ruído (analítica) & $\sigma=0$ / $0{,}01$ & $4{,}4\pm2{,}0$ / $6{,}2\pm3{,}9$ & 685 / 709 & 5 \\
                       & $\sigma=0{,}05$ / $0{,}1$ & $15\pm7$ / $48\pm21$ & 685 / 678 & 5 \\
+    ruído alto, $|e|$ & $\sigma=0{,}05$ / $0{,}1$, 200 obs. & $13\pm9$ / $26\pm18$ & -- & 5 \\
+                              & $\sigma=0{,}05$ / $0{,}1$, 1000 obs. & $10\pm8$ / $19\pm6$ & -- & 5 \\
+    ruído alto, $w_d=1$ & idem, parada na ép. 4000 & $9\pm5$ / $15\pm11$ & -- & 5 \\
     mín. quadrados + solver & dados numéricos, todos $\sigma$ & $<1$ (média) & 0,2--0,3 & 5 \\
                             & dados analíticos & 3--4 & 0,2--0,3 & 5 \\
     \midrule
@@ -330,7 +369,7 @@ Todos os treinos do modo completo rodaram na máquina da Tab.~\ref{tab:maquina}.
 
 \textbf{Falhas}
 \begin{itemize}
-  \item Ruído $\sigma\ge0{,}05$: erro de 15--22\,\% com $\sigma=0{,}05$ e 48--56\,\% com $\sigma=0{,}1$, com $M$ oscilando sem convergir (Fig.~\ref{fig:treino}a). O ruído passa a ser comparável ao patamar do leque (Fig.~\ref{fig:dados}b).
+  \item Ruído $\sigma\ge0{,}05$ no desenho base: erro de 15--22\,\% com $\sigma=0{,}05$ e 48--56\,\% com $\sigma=0{,}1$, com $M$ oscilando sem convergir (Fig.~\ref{fig:treino}a). O ruído passa a ser comparável ao patamar do leque (Fig.~\ref{fig:dados}b) e, com $w_d=100$, a rede o persegue. A perda robusta com 1000 observações reduz o erro para $10\pm8\,\%$ e $19\pm6\,\%$ (Seção~\ref{sec:contorno}), ainda acima do caso com pouco ruído.
   \item 50 observações não bastam ($14\pm7$\,\%).
   \item $\varepsilon$ grande enviesa $M$ (14--22\,\% com $\varepsilon=0{,}01$; 12\,\% já com $0{,}005$): a EDP regularizada já não é a equação dos dados.
 \end{itemize}
@@ -351,7 +390,7 @@ Todos os treinos do modo completo rodaram na máquina da Tab.~\ref{tab:maquina}.
 \begin{itemize}
   \item PINN em forma fraca/integral ou com ponderação adaptativa dos termos da perda, para tratar o choque sem $\varepsilon$ nem $\lambda$ ajustados à mão.
   \item Estimar também o expoente de Corey junto com $M$.
-  \item Ruído heteroscedástico (maior no choque) e perda robusta.
+  \item Ruído heteroscedástico (maior no choque); combinar a perda robusta com uma parada antecipada guiada por observações de validação.
 \end{itemize}
 
 %=====================================================================
@@ -359,7 +398,7 @@ Todos os treinos do modo completo rodaram na máquina da Tab.~\ref{tab:maquina}.
 \begin{itemize}
   \item Uma PINN 4$\times$32 com $M$ treinável recupera $M$ com $\approx4$\,\% de erro (média de 5 sementes) a partir de 200 observações com $\sigma\le0{,}01$ geradas por solver numérico.
   \item O choque é a dificuldade central. Viscosidade artificial pequena mais a ponderação $1/(1+\lambda|S_x|)$ resolvem; $\varepsilon$ grande enviesa $M$.
-  \item Os limites práticos estão nos dados (ruído $\ge0{,}05$, 50 observações), não na rede: arquitetura, ativação e pesos pouco importam.
+  \item Os limites práticos estão nos dados (ruído alto, 50 observações), não na rede: arquitetura, ativação e $w_r$ pouco importam. Com ruído alto, o que mais ajudou foi mudar a perda dos dados: $|e|$ com 1000 observações leva o erro a $\approx10\,\%$ ($\sigma=0{,}05$) e $\approx19\,\%$ ($\sigma=0{,}1$), contra 22\,\% e 56\,\% do desenho base.
   \item Quando há um solver confiável, mínimos quadrados são mais rápidos e precisos. A PINN compensa quando não há solver ou malha.
 \end{itemize}
 
@@ -373,6 +412,8 @@ python experimentos.py                   # completo: 12000 epocas, 5 sementes (r
 CUDA_VISIBLE_DEVICES= PINN_DEVICE=cpu python experimentos.py --procs 20   # ~1h50 em 24 nucleos
 python experimentos.py --estudo ruido eps --sementes 5 --epocas 10000
 python experimentos.py --estudo figuras  # refaz as figuras a partir dos CSVs
+python apresentacao/testes_ruido_5sementes.py  # ruido alto (~27 min)
+python apresentacao/figura_ruido_contorno.py   # figuras do ruido alto
 \end{verbatim}
 Saídas: \texttt{resultados/p2\_<estudo>.csv}, \texttt{p2\_resumo.csv}, \texttt{p2\_historico.csv}; figuras em \texttt{figs/}. GPU é usada se disponível (\texttt{PINN\_DEVICE=cpu} força CPU).
 
