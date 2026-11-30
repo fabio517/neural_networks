@@ -194,6 +194,13 @@ Um fator por vez em torno do caso base (dados numéricos, $\sigma=0{,}01$, 200 o
 
 \begin{figure}[H]
   \centering
+  \includegraphics[width=\textwidth]{p2_superficie_3d.pdf}
+  \caption{Mesma comparação em 3D: cada instante $t$ dá uma curva $S(x)$, e o conjunto forma a superfície $S(x,t)$. (a) Superfície de referência (numérica, translúcida) com as curvas $S(x)$ da PINN (laranja) a cada $\Delta t = 0{,}06$ e as observações (pontos): as curvas assentam sobre a superfície, inclusive no degrau do choque. (b) Superfície prevista pela PINN. (c) Erro absoluto: só cresce numa faixa estreita sobre o choque.}
+  \label{fig:superficie3d}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
   \includegraphics[width=\textwidth]{p2_perfis.pdf}
   \caption{Perfis em $t=0{,}15$, $0{,}35$ e $0{,}55$ (caso base). A PINN (azul) segue o leque e coloca o choque na posição certa; analítica (tracejado) e numérica (laranja) quase se sobrepõem. Pontos: observações a menos de $0{,}03$ do instante mostrado.}
   \label{fig:perfis}
