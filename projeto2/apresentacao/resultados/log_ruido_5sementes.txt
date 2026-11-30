@@ -1,0 +1,61 @@
+perda robusta (|erro|) 0.05 0 0.49 333
+medidas ×10 0.05 1 0.473 343
+medidas ×1 0.05 1 0.468 344
+base (medidas ×100) 0.05 0 0.714 344
+medidas ×1 0.05 0 1.149 347
+medidas ×10 0.05 0 0.658 352
+perda robusta + 1000 medidas 0.05 0 0.508 353
+perda robusta (|erro|) 0.05 1 0.459 369
+perda robusta + 1000 medidas 0.05 1 0.575 377
+1000 medidas 0.05 1 0.591 427
+1000 medidas 0.05 0 0.52 441
+base (medidas ×100) 0.05 1 0.561 445
+base (medidas ×100) 0.05 2 0.582 286
+base (medidas ×100) 0.05 3 0.477 277
+medidas ×1 0.05 2 0.559 287
+medidas ×10 0.05 2 0.579 288
+1000 medidas 0.05 2 0.446 300
+perda robusta + 1000 medidas 0.05 2 0.489 294
+perda robusta (|erro|) 0.05 2 0.615 301
+medidas ×10 0.05 3 0.547 289
+medidas ×1 0.05 3 0.554 290
+1000 medidas 0.05 3 0.567 419
+perda robusta (|erro|) 0.05 3 0.44 425
+perda robusta + 1000 medidas 0.05 3 0.564 448
+base (medidas ×100) 0.05 4 0.329 288
+medidas ×10 0.05 4 0.537 292
+medidas ×1 0.05 4 0.55 295
+perda robusta (|erro|) 0.05 4 0.394 283
+1000 medidas 0.05 4 0.657 297
+perda robusta + 1000 medidas 0.05 4 0.598 294
+medidas ×10 0.1 0 1.061 284
+medidas ×1 0.1 0 1.392 287
+base (medidas ×100) 0.1 0 0.138 350
+1000 medidas 0.1 0 0.457 300
+base (medidas ×100) 0.1 1 0.806 294
+medidas ×1 0.1 1 0.439 280
+medidas ×10 0.1 1 0.452 285
+perda robusta (|erro|) 0.1 1 0.47 290
+1000 medidas 0.1 1 0.887 294
+base (medidas ×100) 0.1 2 0.732 291
+perda robusta + 1000 medidas 0.1 1 0.596 299
+medidas ×10 0.1 2 0.475 293
+perda robusta (|erro|) 0.1 0 0.351 428
+perda robusta + 1000 medidas 0.1 0 0.453 449
+medidas ×1 0.1 2 0.563 428
+1000 medidas 0.1 2 0.299 295
+base (medidas ×100) 0.1 3 0.242 285
+perda robusta (|erro|) 0.1 2 0.46 292
+perda robusta + 1000 medidas 0.1 2 0.408 290
+medidas ×10 0.1 3 0.33 285
+medidas ×1 0.1 3 0.655 294
+1000 medidas 0.1 3 0.535 287
+perda robusta (|erro|) 0.1 3 0.306 285
+perda robusta + 1000 medidas 0.1 3 0.621 286
+base (medidas ×100) 0.1 4 0.265 296
+medidas ×10 0.1 4 0.303 263
+1000 medidas 0.1 4 0.68 179
+medidas ×1 0.1 4 0.574 196
+perda robusta (|erro|) 0.1 4 0.27 140
+perda robusta + 1000 medidas 0.1 4 0.628 140
+fim

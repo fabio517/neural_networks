@@ -1,0 +1,61 @@
+hélices ok 9s
+(R,Θ')   s=0  teste final   2.198  17s
+(T,P)    s=0  teste final   5.037  23s
+v1       s=0  teste final   2.028  34s
+v3_v2    s=0  teste final   1.298  39s
+lbfgs    s=0  teste final   1.562  39s
+cs       s=0  teste final   1.479  42s
+v3_rar   s=0  teste final   1.428  47s
+v3_v2    s=1  teste final   0.986  54s
+v3_diam  s=0  teste final   1.107  59s
+(T,P)    s=1  teste final   2.106  14s
+v3_diam  s=1  teste final   0.949  45s
+v1       s=1  teste final   3.001  25s
+v3_bc    s=0  teste final   1.157  64s
+(R,Θ')   s=1  teste final   2.787  14s
+lbfgs    s=1  teste final   1.738  34s
+cs       s=1  teste final   1.137  32s
+v3_bc    s=1  teste final   0.852  60s
+(T,P)    s=2  teste final   1.760  13s
+lbfgs    s=2  teste final   1.491  26s
+v1       s=2  teste final   3.077  30s
+v3_rar   s=1  teste final   0.833  60s
+cs       s=2  teste final   1.145  26s
+v3_v2    s=2  teste final   0.852  42s
+(R,Θ')   s=2  teste final   2.192  24s
+v3_diam  s=2  teste final   0.787  47s
+v3_bc    s=2  teste final   0.809  49s
+v3_rar   s=2  teste final   0.803  50s
+v1       s=3  teste final   1.979  23s
+(T,P)    s=3  teste final   3.831  18s
+lbfgs    s=3  teste final   1.546  27s
+(R,Θ')   s=3  teste final   2.109  22s
+v3_v2    s=3  teste final   1.090  48s
+v3_bc    s=3  teste final   1.178  43s
+cs       s=3  teste final   1.006  31s
+v3_diam  s=3  teste final   1.037  46s
+v3_rar   s=3  teste final   1.058  52s
+(R,Θ')   s=4  teste final   2.238  16s
+v3_v2    s=4  teste final   0.995  43s
+(T,P)    s=4  teste final   0.810  19s
+cs       s=4  teste final   1.198  22s
+lbfgs    s=4  teste final   1.586  26s
+v1       s=4  teste final   2.081  28s
+v3_bc    s=4  teste final   1.151  43s
+v3_rar   s=4  teste final   1.167  41s
+v3_diam  s=4  teste final   1.044  50s
+         n  treino_media  treino_desvio  teste_media  teste_desvio  teste_min  teste_max  tempo_medio_s
+teste                                                                                                  
+(R,Θ')   5         0.878          0.132        2.305         0.273      2.109      2.787         18.300
+(T,P)    5         0.339          0.249        2.709         1.699      0.810      5.037         17.295
+H1       1        60.214            NaN       58.866           NaN     58.866     58.866            NaN
+H2       1        16.784            NaN       18.401           NaN     18.401     18.401            NaN
+H2i      1        22.963            NaN       25.538           NaN     25.538     25.538            NaN
+cs       5         0.146          0.033        1.193         0.175      1.006      1.479         30.531
+lbfgs    5         0.432          0.125        1.585         0.093      1.491      1.738         30.399
+v1       5         1.051          0.422        2.433         0.555      1.979      3.077         27.952
+v3_bc    5         0.312          0.058        1.029         0.182      0.809      1.178         51.793
+v3_diam  5         0.230          0.063        0.985         0.124      0.787      1.107         49.487
+v3_rar   5         0.297          0.116        1.058         0.257      0.803      1.428         50.038
+v3_v2    5         0.197          0.064        1.044         0.165      0.852      1.298         45.029
+total 181s
