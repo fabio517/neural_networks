@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 projeto1/figuras/cache/
 .ipynb_checkpoints/
+projeto2/relatorio/*.aux
+projeto2/relatorio/*.log
+projeto2/relatorio/*.out
+projeto2/relatorio/*.toc
