@@ -7,22 +7,48 @@ Estimar a razão de viscosidades **M = μw/μo** (valor verdadeiro M* = 0,5) da 
 
 a partir de observações ruidosas de S(x,t), com uma PINN em PyTorch.
 
+## Começo rápido
+
+Testado com Python 3.13 e PyTorch 2.15 no Linux (CPU e GPU NVIDIA).
+
+    git clone https://github.com/fabio517/neural_networks.git
+    cd neural_networks/projeto2
+    python -m venv .venv                       # opcional
+    source .venv/bin/activate                  # Windows: .venv\Scripts\activate
+    pip install -r requirements.txt            # torch, numpy, scipy, pandas, matplotlib
+    python exemplo_rapido.py                   # um treino curto, ~1 min em CPU
+
+O `exemplo_rapido.py` gera 200 medidas ruidosas (σ = 0,01), treina a PINN com 3000 épocas e imprime
+o M estimado. Saída esperada (≈35 s em CPU, o valor exato varia um pouco com a máquina):
+
+    dispositivo: cpu; treinando (3000 épocas, M0 = 1,0)...
+    M estimado = 0.522 (verdadeiro 0,5; erro 4.5%) em 34 s
+
+Se isso funcionar, a instalação está pronta para os estudos completos abaixo.
+**Todos os comandos deste README são rodados de dentro da pasta `projeto2/`.**
+
+O `pip install -r requirements.txt` instala o PyTorch padrão do PyPI. Para GPU NVIDIA, se quiser uma
+versão específica de CUDA, siga as instruções de https://pytorch.org/get-started/locally/.
+
 ## Arquivos
 
 | arquivo | conteúdo |
 |---|---|
 | `buckley.py` | fluxo f, f', solução analítica (Welge) e numérica (Godunov/upwind, nx=400), amostragem com ruído |
 | `pinn.py` | classe `PINN` (MLP (x,t)→S, saída sigmoide, parâmetro treinável log M) e `treinar(...)` |
+| `exemplo_rapido.py` | um único treino curto, para conferir a instalação |
 | `experimentos.py` | todos os estudos, CSVs em `resultados/`, figuras `figs/p2_*` |
+| `figura_3d.py` | superfície S(x,t) em 3D (lê `resultados/p2_campo_base.npz`) |
+| `figuras_didaticas.py` | figuras explicativas do relatório (Welge, malha, arquitetura, fluxograma) |
+| `apresentacao/` | testes para contornar o ruído alto (perda robusta, 1000 medidas, peso das medidas) |
+| `bench/bench_dispositivo.py` | tempo de um treino em CPU x GPU |
 | `estilo.py` | estilo visual comum das figuras |
-
-## Instalação
-
-    pip install torch numpy scipy pandas matplotlib
+| `relatorio/` | relatório em LaTeX (`main.tex`, `main.pdf`), usa as figuras de `figs/` |
 
 ## Reprodução
 
-    cd projeto2
+Os CSVs e as figuras já estão no repositório; só é preciso rodar de novo para reproduzir os números.
+
     python experimentos.py --rapido          # modo do relatório: 6000 épocas, 2 sementes (3 no ruído); ~18 min em CPU de 4 núcleos
     python experimentos.py                   # completo: 12000 épocas, 5 sementes (máquina potente / GPU)
     python experimentos.py --estudo ruido eps --sementes 5 --epocas 10000
@@ -32,8 +58,32 @@ Opções: `--estudo {ruido,eps,arq,ativ,coloc,obs,peso,todos,figuras}` (vários 
 `--sementes N`, `--epocas N`, `--procs N` (padrão: 4 processos de 1 thread na CPU, 1 na GPU), `--rapido`.
 
 Dispositivo: GPU (`cuda`) é escolhida automaticamente se disponível; para forçar, use
-`PINN_DEVICE=cpu python experimentos.py ...`. Em GPU os treinos rodam em sequência.
-Teste rápido do módulo: `python buckley.py`.
+`PINN_DEVICE=cpu python experimentos.py ...` (veja também [Problemas comuns](#problemas-comuns)).
+Em GPU os treinos rodam em sequência. Teste rápido do módulo: `python buckley.py`.
+
+### Testes de ruído (pasta `apresentacao/`)
+
+Tentativas de contornar o ruído alto (σ = 0,05 e 0,10, 12000 épocas): peso das medidas (×100, ×10, ×1),
+1000 medidas, perda robusta |erro| e perda robusta + 1000 medidas. Detalhes em `apresentacao/README.md`.
+
+    CUDA_VISIBLE_DEVICES= PINN_DEVICE=cpu python apresentacao/testes_ruido_5sementes.py   # 5 sementes, 60 treinos, 12 processos (~27 min no i9-12900)
+    python apresentacao/testes_ruido.py                                                    # versão original, 3 sementes
+    python apresentacao/figura_ruido_contorno.py                                           # figuras p2_ruido_contorno*
+
+Variáveis opcionais do `testes_ruido_5sementes.py`: `N_SEMENTES` (padrão 5) e `N_PROCS` (padrão 12).
+Saídas em `apresentacao/resultados/`.
+
+### Figuras, em ordem
+
+Cada passo lê o que o anterior gravou; todas as figuras vão para `figs/` (PDF e PNG).
+
+1. `python experimentos.py ...` (qualquer modo acima): gera os CSVs, `resultados/p2_campo_base.npz` e as figuras dos estudos.
+2. `python figura_3d.py`: superfície 3D (precisa do `p2_campo_base.npz` do passo 1).
+3. `python figuras_didaticas.py`: figuras explicativas (independe dos treinos).
+4. `python apresentacao/testes_ruido_5sementes.py` e depois `python apresentacao/figura_ruido_contorno.py`.
+5. Relatório: `cd relatorio && pdflatex main.tex` (duas vezes, para as referências).
+
+Como os resultados já vêm no repositório, os passos 2, 3 e a figura do passo 4 rodam sozinhos em segundos.
 
 ## Desenho final da PINN (padrões de `pinn.treinar`)
 
@@ -73,8 +123,7 @@ por época, estudo de ruído), `p2_campo_base.npz` (campo previsto do caso base)
 * Arquitetura, ativação, nº de colocação e w_r ∈ [0,01; 10]: todos 3–6 % (SiLU a pior, 6,1 %; ReLU 3,3 %).
 * 50 observações: 14 % (falha); 200: 3,8 %; 1000: 6,3 %.
 * Rodado em CPU com `CUDA_VISIBLE_DEVICES= PINN_DEVICE=cpu python experimentos.py --procs 20` (1h48 em 24 núcleos).
-  Só `PINN_DEVICE=cpu` com vários processos falha no torch 2.15 ("Cannot re-initialize CUDA in forked subprocess");
-  esconder a GPU resolve. Tempo isolado de um treino de 12000 épocas (caso base): 85 s (1 thread de CPU), 77 s (8 threads), 49 s (RTX 3060);
+  Tempo isolado de um treino de 12000 épocas (caso base): 85 s (1 thread de CPU), 77 s (8 threads), 49 s (RTX 3060);
   com rede 6×64 ou 8000 pontos de colocação: ~290 / ~160 / ~50–60 s (`bench/bench_dispositivo.py`, `resultados/p2_bench_dispositivo.csv`).
   Máquina: i9-12900 (16 núcleos, 24 threads), RTX 3060 12 GB, 62 GB RAM, Ubuntu 24.04, PyTorch 2.15 (CUDA 13.2).
 
@@ -87,3 +136,14 @@ por época, estudo de ruído), `p2_campo_base.npz` (campo previsto do caso base)
   A ReLU **não** falhou aqui porque, com ε pequeno e o resíduo ponderado, o termo S_xx pesa pouco.
 * 50 observações: 20 % (falha); 200: 2,4 %; 1000: 5,7 %.
 * Tempo por treino: ~50 s (4×32, 6000 épocas, 1 thread de CPU).
+
+## Problemas comuns
+
+* **"Cannot re-initialize CUDA in forked subprocess"**: acontece ao rodar na CPU com vários processos numa máquina
+  com GPU (`PINN_DEVICE=cpu` sozinho não basta no torch 2.15). Esconda a GPU também:
+  `CUDA_VISIBLE_DEVICES= PINN_DEVICE=cpu python experimentos.py --procs 8`.
+  No Windows (PowerShell): `$env:CUDA_VISIBLE_DEVICES=""; $env:PINN_DEVICE="cpu"; python experimentos.py`.
+* **`FileNotFoundError: resultados/p2_campo_base.npz`**: o `figura_3d.py` usa caminho relativo; rode de dentro de
+  `projeto2/` (o arquivo já vem no repositório e é refeito pelo `experimentos.py`).
+* **Treinos lentos na CPU**: cada processo usa 1 thread; ajuste `--procs` ao número de núcleos. Para um teste curto,
+  use `--sementes 1 --epocas 3000` ou o `exemplo_rapido.py`.
