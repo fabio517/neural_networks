@@ -47,6 +47,8 @@
 Uma rede neural informada pela física (PINN) em PyTorch estima a razão de viscosidades $M=\mu_w/\mu_o$ (valor verdadeiro $\Mv=0{,}5$) da equação de Buckley--Leverett, a partir de observações ruidosas de saturação geradas por um solver de volumes finitos (problema não-linear, com choque). Caso base (200 observações, $\sigma=0{,}01$, 5 sementes): erro relativo de $3{,}8\pm3{,}0\,\%$ em $M$. Com ruído $\sigma\ge0{,}05$ o desenho base falha (15--56\,\%); trocar o EQM dos dados por uma perda robusta ($|e|$) e usar 1000 observações reduz o erro para $10\pm8\,\%$ ($\sigma=0{,}05$) e $19\pm6\,\%$ ($\sigma=0{,}1$). A PINN também falha com apenas 50 observações (14\,\%) e com a forma hiperbólica pura sem tratamento do choque (23\,\%); a ponderação do resíduo por $1/(1+\lambda|S_x|)$ corrige este último caso (5,2\,\%). Arquitetura, ativação, nº de pontos de colocação e peso da física pouco importam (3--6\,\%). Mínimos quadrados sobre o próprio solver acertam $<1\,\%$ em 0,3\,s, duas ordens de grandeza mais rápido.
 \end{abstract}
 
+\noindent\textbf{Código:} todos os scripts, resultados e figuras deste relatório estão em \url{https://github.com/fabio517/neural_networks}, na pasta \texttt{projeto2/}.
+
 {\setcounter{tocdepth}{1}\tableofcontents}
 
 %=====================================================================
@@ -404,8 +406,10 @@ Todos os treinos do modo completo rodaram na máquina da Tab.~\ref{tab:maquina}.
 
 %=====================================================================
 \section{Reprodução}
+O código está em \url{https://github.com/fabio517/neural_networks} (pasta \texttt{projeto2/}, com instruções em \texttt{projeto2/README.md}).
 \begin{verbatim}
-cd projeto2
+git clone https://github.com/fabio517/neural_networks.git
+cd neural_networks/projeto2
 pip install torch numpy scipy pandas matplotlib
 python experimentos.py --rapido          # modo rapido: 6000 epocas, 2 sementes (~18 min)
 python experimentos.py                   # completo: 12000 epocas, 5 sementes (relatorio)
